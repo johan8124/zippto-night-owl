@@ -1,0 +1,164 @@
+# Zippto Night Owl 🦉
+
+**India AI Open · Data Analyst (Gen AI) · Round 2 Build**
+
+> Are midnight-to-4 AM grocery orders profitable, and does free delivery create enough incremental customer value to justify its cost?
+
+## Current decision signal
+
+The supplied data currently supports a **do not scale unchanged** recommendation:
+
+- 29,343 delivered Night Owl orders over 56 complete days.
+- Night contribution margin after store-night fixed costs: **-₹694,984**, or **-₹23.68 per delivered order**.
+- Free delivery increases delivered night orders by **0.0966 per assigned customer** (95% CI 0.0670 to 0.1262; p < 0.001) and all-hour orders by **0.1292** (95% CI 0.0635 to 0.1949; p < 0.001), but it does not significantly improve night or all-order conversion.
+- AOV is unchanged (night +₹0.99, p = 0.696; all-order +₹0.44, p = 0.753). Night variable contribution falls by **₹12.29 per assigned customer before fixed store costs**, and fully allocated contribution margin falls by **₹18.99** (95% CI -₹20.34 to -₹17.63; p < 0.001).
+- The frequency lift fades from +36.6% in week 1 to approximately zero by week 8.
+
+See `reports/preliminary_analysis.md` for methods, arm metrics, city economics, novelty analysis and limitations. These findings must still be reconciled with the exact 12 official business questions before submission.
+
+## Repository structure
+
+```text
+zippto-night-owl/
+├── dashboard/
+│   └── app.py                         # Streamlit dashboard
+├── data/
+│   ├── raw/                           # Raw ZIP intentionally not committed
+│   └── processed/                     # Reproducible analysis outputs
+├── reports/
+│   ├── data_quality_audit.md          # M1: issue counts, fixes, before/after
+│   ├── preliminary_analysis.md        # M2/M4: economics and experiment
+│   ├── cfo_memo_preliminary.md        # M6: one-page decision memo draft
+│   ├── ai_judgment.md                 # M7: where AI helped / failed / checks
+│   ├── demand_forecast.md             # Bonus: four-week demand forecast
+│   └── 12_business_questions.md       # M3 answer table (awaiting exact prompts)
+├── sql/
+│   ├── 00_create_views.sql
+│   ├── 01_data_quality_checks.sql
+│   ├── 02_unit_economics.sql
+│   ├── 03_experiment_readout.sql
+│   ├── 04_bonus_daytime_spillover.sql
+│   └── 12_business_questions_template.sql
+├── src/
+│   ├── run_analysis.py                # Cleaning + core analysis pipeline
+│   ├── forecast_night_demand.py       # Exploratory four-week forecast
+│   └── build_report_docx.py            # Rebuild editable report and figures
+├── tests/
+│   └── test_outputs.py                # Output reconciliation tests
+├── SUBMISSION_GUIDE.md                # GitHub / Streamlit publishing and walkthrough checklist
+└── requirements.txt
+```
+
+## Reproduce locally
+
+Python 3.11 or 3.12 is recommended.
+
+### 1. Create an environment and install dependencies
+
+Windows PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### 2. Place the supplied dataset
+
+Download the official `zippto_night_owl_v1.zip` release and place it at:
+
+```text
+data/raw/zippto_night_owl_v1.zip
+```
+
+The raw ZIP and extracted source tables are ignored by Git to avoid duplicating the competition data. The cleaned, compressed order-level analytical table is versioned because the public Streamlit app needs it at runtime.
+
+### 3. Run the cleaning and analysis pipeline
+
+```powershell
+python src/run_analysis.py --zip data/raw/zippto_night_owl_v1.zip
+python src/forecast_night_demand.py
+```
+
+The pipeline writes cleaned orders and analysis outputs to `data/processed/`, and audit / analysis Markdown files to `reports/`.
+
+### 4. Run tests
+
+```powershell
+pytest -q
+```
+
+### 5. Start the dashboard
+
+```powershell
+streamlit run dashboard/app.py
+```
+
+The dashboard includes city, hour-band, experiment-week and experiment-group filters; a Night Owl eligibility toggle; order, GMV, AOV, contribution margin, repeat-rate and on-time metrics; weekly trends; city/hour economics; forecast view; and order-level drill-down.
+
+## SQL workflow
+
+Run `sql/00_create_views.sql` first from the repository root in DuckDB. Then execute the relevant M1/M2/M4/bonus SQL files. The statistical confidence intervals, bootstrap comparisons, p-values and baseline-adjusted regression are calculated in the reproducible Python pipeline and saved under `data/processed/`.
+
+Example:
+
+```powershell
+python -c "import duckdb; c=duckdb.connect(); c.execute(open('sql/00_create_views.sql', encoding='utf-8').read()); print(c.execute(open('sql/02_unit_economics.sql', encoding='utf-8').read()).fetchall())"
+```
+
+For multi-query SQL files, run statements in a DuckDB SQL editor or Python cell individually so each result set can be inspected.
+
+## Data-quality decisions (M1)
+
+- Deduplicate on `order_id` only after reconciling every duplicate group on normalized timestamp and business attributes.
+- Prefer the `app` row when a matching `app` / `legacy_pos` duplicate exists.
+- Interpret naive `app` timestamps as IST; parse `legacy_pos` timestamps as UTC and convert to IST.
+- Normalize 13 city spellings to Bengaluru, Mumbai, Gurugram and Hyderabad.
+- Exclude test orders using `is_test` after deduplication.
+- Preserve negative-GMV `REFUNDED` rows as negative net-revenue adjustments; do not count them as delivered orders or charge another rider/packaging cost.
+- Do not treat missing `delivered_minutes` on non-delivered statuses as zero.
+
+See `reports/data_quality_audit.md` for the before/after counts and documented limitations.
+
+## Financial definition (M2)
+
+The supplied cost sheet defines:
+
+```text
+Net revenue = 22% × (GMV − discount) + delivery fee
+Contribution margin = net revenue − rider cost − packaging cost − allocated night-store cost
+```
+
+Rider cost is joined by local IST hour. Packaging is ₹7 per delivered order. Night-store fixed cost is ₹2,300 per night per night-enabled store, allocated over that store-night's delivered Night Owl orders. Refunds reverse net revenue; they do not create a second delivery cost.
+
+Night Owl eligibility is 00:00–03:59 IST at a `night_enabled` store in the 56-day window **28 Sep–22 Nov 2026 inclusive**.
+
+## Experiment method (M4)
+
+- Randomization unit: customer; all 42,000 assigned customers remain in denominators, including zero-order users.
+- Primary conversion: at least one successful delivered Night Owl order during the 56-day window.
+- Secondary measures: night frequency, AOV, daytime order frequency and contribution margin.
+- Conversion uses a two-proportion test; per-customer outcomes use Welch tests; AOV and CM/order use customer-cluster bootstrap intervals; baseline-adjusted HC3 regressions are sensitivity checks.
+- Novelty is assessed week by week over the eight launch weeks.
+
+Read `reports/preliminary_analysis.md` for the results and the randomization diagnostics.
+
+## Known limitations / incomplete submission items
+
+1. The ZIP has no separate items or promotions dimension; item-level margin and richer promo attribution cannot be validated.
+2. Refund rows have no `original_order_id`; their originating order-hour cannot be recovered. The 619 00:00–04:00 refund rows at non-night-enabled stores are reported separately and not charged to Night Owl service.
+3. Acquisition cost, shrinkage, inventory, customer-support and lifetime-value data are not supplied.
+4. The four-week forecast is an exploratory weekday-plus-linear-trend baseline trained on only 56 launch days; it is not holiday/weather-aware.
+5. **The exact wording of the 12 official business questions was not included in the brief text supplied for analysis or in the ZIP.** M3 is not complete until those prompts are added and answered with one query each. See `reports/12_business_questions.md`.
+6. The dashboard has been implemented locally but must be deployed to a public no-login host and verified in an incognito window before final submission.
+
+## AI-use disclosure
+
+AI assistance was used for scaffolding, debugging, analysis review and report/dashboard drafting. The data transformations and results are reproducible from the supplied dataset. The first generic timestamp-parsing approach was wrong for the app source; that mistake and the source-aware correction are recorded in `reports/ai_judgment.md`. The submitter must review and understand every material choice and disclose AI assistance accurately in the walkthrough.
+
+## Submission links
+
+- **Public GitHub repository:** publish this project as a new public repository created after the brief unlocked.
+- **Live dashboard:** add the public Streamlit deployment URL after deployment.
+- **Public report:** add the public PDF / Google Doc URL after finalizing the 12-question answer table and CFO memo.

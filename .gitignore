@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.streamlit/secrets.toml
+.ipynb_checkpoints/
+*.duckdb
+*.db
+.DS_Store
+# Keep the downloadable cleaned analytical extract for the public dashboard,
+# but do not commit a second copy of the raw ZIP or its extracted source tables.
+data/raw/*
+!data/raw/.gitkeep
+
+.pytest_cache/

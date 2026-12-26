@@ -1,0 +1,6 @@
+outcome,adjusted_treatment_effect,ci95_low,ci95_high,p_value,adjustment
+night_buyer,0.0034545868466996166,-0.004388347332500274,0.011297521025899506,0.3879682883737654,pre_orders + pre_buyer + customer profile city; HC3 robust SE
+all_buyer,-0.0009616222849450655,-0.0065905149915578935,0.004667270421667763,0.7377502596121894,pre_orders + pre_buyer + customer profile city; HC3 robust SE
+night_delivered,0.09662400697853477,0.06697978461495914,0.1262682293421104,1.6761472830600858e-10,pre_orders + pre_buyer + customer profile city; HC3 robust SE
+night_variable_contribution,-12.314052044334991,-14.01024123862411,-10.617862850045872,6.052983707089497e-46,pre_orders + pre_buyer + customer profile city; HC3 robust SE
+night_contribution_margin,-19.228526694468535,-20.55342089727697,-17.9036324916601,5.546406129457072e-178,pre_orders + pre_buyer + customer profile city; HC3 robust SE
