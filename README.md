@@ -19,35 +19,41 @@ See `reports/preliminary_analysis.md` for methods, arm metrics, city economics, 
 ## Repository structure
 
 ```text
+
 zippto-night-owl/
+├── .gitignore
+├── README.md
+├── SUBMISSION_DESCRIPTION.txt
+├── requirements.txt
 ├── dashboard/
-│   └── app.py                         # Streamlit dashboard
+│   └── app.py
 ├── data/
-│   ├── raw/                           # Raw ZIP intentionally not committed
-│   └── processed/                     # Reproducible analysis outputs
+│   └── processed/
 ├── reports/
-│   ├── data_quality_audit.md          # M1: issue counts, fixes, before/after
-│   ├── preliminary_analysis.md        # M2/M4: economics and experiment
-│   ├── cfo_memo_preliminary.md        # M6: one-page CFO memo
-│   ├── ai_judgment.md                 # M7: where AI helped / failed / checks
-│   ├── demand_forecast.md             # Bonus: four-week demand forecast
-│   └── 12_business_questions.md       # M3: all 12 official answers
+│   ├── Zippto_Night_Owl_Analysis_Report.pdf
+│   ├── Zippto_Night_Owl_Analysis_Report.docx
+│   ├── 12_business_questions.md
+│   ├── ai_judgment.md
+│   ├── cfo_memo_preliminary.md
+│   ├── data_quality_audit.md
+│   ├── demand_forecast.md
+│   ├── preliminary_analysis.md
+│   └── figures/
 ├── sql/
 │   ├── 00_create_views.sql
 │   ├── 01_data_quality_checks.sql
 │   ├── 02_unit_economics.sql
 │   ├── 03_experiment_readout.sql
 │   ├── 04_bonus_daytime_spillover.sql
-│   ├── 12_business_questions.sql      # M3: executable Q01-Q12 queries
-│   └── 12_business_questions_template.sql # pointer to completed query file
+│   ├── 12_business_questions.sql
+│   └── 12_business_questions_template.sql
 ├── src/
-│   ├── run_analysis.py                # Cleaning + core analysis pipeline
-│   ├── forecast_night_demand.py       # Exploratory four-week forecast
-│   └── build_report_docx.py            # Rebuild editable report and figures
-├── tests/
-│   └── test_outputs.py                # Output reconciliation tests
-├── SUBMISSION_GUIDE.md                # GitHub / Streamlit publishing and walkthrough checklist
-└── requirements.txt
+│   ├── run_analysis.py
+│   ├── run_m3_queries.py
+│   ├── forecast_night_demand.py
+│   └── build_report_docx.py
+└── tests/
+    └── test_outputs.py
 ```
 
 ## Reproduce locally
@@ -67,10 +73,10 @@ pip install -r requirements.txt
 
 ### 2. Place the supplied dataset
 
-Download the official `zippto_night_owl_v1.zip` release and place it at:
+Download the official `zippto_night_owl_v1.1.zip` release and place it at:
 
 ```text
-data/raw/zippto_night_owl_v1.zip
+data/raw/zippto_night_owl_v1.1.zip
 ```
 
 The raw ZIP and extracted source tables are ignored by Git to avoid duplicating the competition data. The cleaned, compressed full-history analytical table is versioned for SQL reproducibility. The Streamlit app reads the smaller `dashboard_orders_8w.csv.gz` launch-window extract to reduce memory use.
@@ -78,7 +84,7 @@ The raw ZIP and extracted source tables are ignored by Git to avoid duplicating 
 ### 3. Run the cleaning and analysis pipeline
 
 ```powershell
-python src/run_analysis.py --zip data/raw/zippto_night_owl_v1.zip
+python src/run_analysis.py --zip data/raw/zippto_night_owl_v1.1.zip
 python src/forecast_night_demand.py
 ```
 
@@ -100,7 +106,7 @@ The dashboard loads `data/processed/dashboard_orders_8w.csv.gz` (the compact 8-w
 
 ## SQL workflow
 
-The raw ZIP and extracted source CSVs are not committed. On a fresh clone, download the official `zippto_night_owl_v1.zip` and place it at `data/raw/zippto_night_owl_v1.zip`, then run `python src/run_analysis.py --zip data/raw/zippto_night_owl_v1.zip` from the repository root. This extracts the source tables and regenerates the cleaned analysis outputs required by DuckDB. Only after that, run `sql/00_create_views.sql` and the M1/M2/M4/bonus SQL files. The `python src/run_m3_queries.py` runner also depends on those raw extracted source files and the processed outputs. The statistical confidence intervals, bootstrap comparisons, p-values and baseline-adjusted regression are calculated in the reproducible Python pipeline and saved under `data/processed/`.
+The raw ZIP and extracted source CSVs are not committed. On a fresh clone, download the official `zippto_night_owl_v1.1.zip` and place it at `data/raw/zippto_night_owl_v1.1.zip`, then run `python src/run_analysis.py --zip data/raw/zippto_night_owl_v1.1.zip` from the repository root. This extracts the source tables and regenerates the cleaned analysis outputs required by DuckDB. Only after that, run `sql/00_create_views.sql` and the M1/M2/M4/bonus SQL files. The `python src/run_m3_queries.py` runner also depends on those raw extracted source files and the processed outputs. The statistical confidence intervals, bootstrap comparisons, p-values and baseline-adjusted regression are calculated in the reproducible Python pipeline and saved under `data/processed/`.
 
 Example:
 
