@@ -269,15 +269,17 @@ doc.add_paragraph(
 doc.add_paragraph(
     'Free delivery increases night orders by 0.0966 and all-hour orders by 0.1292 per assigned customer, but does not '
     'create a statistically significant night or all-order conversion lift, nor an AOV lift. Night variable contribution '
-    'falls by ₹12.73 per assigned customer before fixed store costs; fully allocated night contribution margin falls by ₹19.43. '
-    'The frequency lift declines to effectively zero by week 8.'
+    'falls by ₹12.73 per assigned customer before fixed store costs. The -₹19.43 fully allocated CM/user comparison '
+    'is an allocation view of shared store-night costs, not an incremental fixed-cost effect. The frequency lift declines '
+    'to effectively zero by week 8.'
 )
 add_heading(doc, 'Decision at a glance', 2)
 add_table(doc, ['Measure', 'Observed result', 'What it means'], [
     ('Night contribution margin', '-₹714,893', 'Night service loses money after fixed store-night costs.'),
     ('CM per delivered night order', '-₹24.36', 'Current average order does not cover allocated fixed costs.'),
-    ('Night orders / store-night', '32.75', 'Below the estimated 49–50 break-even density.'),
-    ('Free-delivery CM effect / user', '-₹19.43', 'Subsidy worsens economics despite more frequent orders.'),
+    ('Night orders / store-night', '32.75', 'Below the city break-even range of 48.8–51.3.'),
+    ('Variable CM / assigned user', '-₹12.73', 'Causal variable-contribution impact of free delivery.'),
+    ('Allocated CM / assigned user', '-₹19.43', 'Allocation view only; shared store cost is unchanged.'),
     ('Week-8 frequency lift', '-0.03%; p = 0.994', 'No measurable treatment lift remains by week 8.'),
 ], widths=[1.65, 1.35, 3.55], font_size=8.5)
 add_heading(doc, 'Recommended operating response', 2)
@@ -361,12 +363,12 @@ add_table(doc, ['Outcome', 'Difference', '95% CI', 'p-value'], [
     ('Night orders / assigned user', '+0.0966', '+0.0670 to +0.1262', '<0.001'),
     ('All orders / assigned user', '+0.1292', '+0.0635 to +0.1949', '<0.001'),
     ('Night variable contribution / user', '-₹12.73', '-₹14.35 to -₹11.12', '<0.001'),
-    ('Night CM / assigned user', '-₹19.43', '-₹20.81 to -₹18.05', '<0.001'),
+    ('Allocated Night CM / assigned user', '-₹19.43', '-₹20.81 to -₹18.05', '<0.001'),
     ('Night AOV', '+₹0.99', '-₹4.21 to +₹5.93', '0.696'),
     ('All-order AOV', '+₹0.44', '-₹2.02 to +₹3.02', '0.753'),
 ], widths=[2.0, 1.15, 2.05, .9], font_size=7.5)
 add_heading(doc, 'Interpretation', 2)
-doc.add_paragraph('Free delivery increases order frequency, both at night (+0.0966 night orders per assigned customer) and across all hours (+0.1292), but neither night nor all-order conversion improves significantly. AOV is also unchanged. Refunds are attributed to parent orders. The subsidy reduces night variable contribution by ₹12.73 per assigned customer before fixed costs, and fully allocated CM by ₹19.43. Baseline-adjusted HC3 effects remain similar at -₹12.75 and -₹19.67 respectively.')
+doc.add_paragraph('Free delivery increases order frequency, both at night (+0.0966 night orders per assigned customer) and across all hours (+0.1292), but neither night nor all-order conversion improves significantly. AOV is also unchanged. Refunds are attributed to parent orders. The causal variable-contribution impact is -₹12.73 per assigned customer before fixed costs. The -₹19.43 fully allocated CM/user comparison includes an allocation of shared store-night cost; total store-night cost does not increase under treatment, so this is not an incremental fixed-cost effect. Baseline-adjusted HC3 effects remain similar at -₹12.75 for variable contribution and -₹19.67 for the allocated view.')
 
 # PAGE 5: Novelty / bonus
 doc.add_page_break()
@@ -416,11 +418,11 @@ add_heading(doc, 'Three pieces of evidence', 2)
 for txt in [
     'Night operations lose money after fixed store cost. Across 29,343 eligible delivered orders over 56 days, contribution margin is -₹714,893 (-₹24.36 per delivered order) after parent-linked refund adjustments. Fixed night-store costs are ₹2,060,800 across all 896 store-nights. Current density averages 32.75 orders/store-night versus city break-even densities of roughly 49–51.',
     'Free delivery increases frequency, not conversion or basket size. Night orders rise by 0.0966 per assigned customer and all-hour orders by 0.1292 (both p < 0.001). Yet night conversion lift is +0.353 pp (95% CI -0.431 to +1.137; p = 0.377), all-order conversion lift is +0.041 pp (95% CI -0.546 to +0.628; p = 0.891), and neither night nor all-order AOV changes significantly.',
-    'The subsidy erodes contribution before fixed costs and its frequency effect fades. Night variable contribution falls by ₹12.73 per assigned customer (95% CI -₹14.35 to -₹11.12; p < 0.001), with fully allocated CM down ₹19.43 (95% CI -₹20.81 to -₹18.05). Relative frequency lift declines from +36.6% in week 1 to -0.03% in week 8 (p = 0.994).',
+    'The subsidy erodes variable contribution and its frequency effect fades. Night variable contribution falls by ₹12.73 per assigned customer (95% CI -₹14.35 to -₹11.12; p < 0.001). The fully allocated CM/user comparison is ₹19.43 lower (95% CI -₹20.81 to -₹18.05), but this includes an allocation of shared store-night cost and is not an incremental fixed-cost effect because total store-night cost is unchanged. Relative frequency lift declines from +36.6% in week 1 to -0.03% in week 8 (p = 0.994).' ,
 ]:
     add_bullet(doc, txt)
 add_heading(doc, 'Recommended action', 2)
-doc.add_paragraph('Stop the blanket night fee waiver and do not expand the four-city model unchanged. Keep a controlled pilot only where demand can approach 49–50 deliveries per enabled store-night. Test a paid or partial fee and store-hour consolidation. Bengaluru is closest to break-even (44.96 orders per store-night); Gurugram and Hyderabad average 23.39 and 22.59 respectively. Use contribution margin per assigned customer as the experiment guardrail, not order lift alone.')
+doc.add_paragraph('Stop the blanket night fee waiver and do not expand the four-city model unchanged. Keep a controlled pilot only where demand can approach the city break-even range of 48.8–51.3 deliveries per enabled store-night (approximately 49–51). Test a paid or partial fee and store-hour consolidation. Bengaluru is closest to break-even (44.96 orders per store-night); Gurugram and Hyderabad average 23.39 and 22.59 respectively. Use variable contribution margin per assigned customer as the causal experiment guardrail, not order lift alone.')
 add_heading(doc, 'Risks and caveats', 2)
 add_bullet(doc, 'A small pre-period conversion imbalance exists; baseline-adjusted HC3 sensitivity leaves the margin result materially unchanged.')
 add_bullet(doc, 'No separate items/promotions dimensions, acquisition, shrinkage, support or LTV costs are supplied. This is contribution margin under the provided cost sheet, not fully loaded company profit.')
@@ -505,6 +507,11 @@ add_bullet(doc, 'Experiment outcomes use the customer as randomization unit; all
 add_heading(doc, 'Where the first AI-assisted approach was wrong', 2)
 add_bullet(doc, 'A generic first-pass timestamp parser treated every timestamp as UTC. That would shift naive app timestamps by 5 hours 30 minutes. The code was corrected to interpret app timestamps as IST and convert legacy_pos UTC timestamps to IST.')
 add_bullet(doc, "A first-pass accounting approach bucketed refunds using refund-event time. The problem statement says refunds link to order_id, so the analysis was corrected to attribute each negative refund to its original delivered order. This changed Night Owl CM from -₹694,984 to -₹714,893 and the experiment's margin effects; all outputs were regenerated.")
+add_heading(doc, 'Where AI was not used', 2)
+add_bullet(doc, 'No LLM or external AI service runs inside the deployed Streamlit dashboard. Filters, KPIs, tables, charts, order drill-down and CSV export use deterministic Python, pandas, Plotly and Streamlit code.')
+add_bullet(doc, 'No synthetic or AI-generated source rows were added. The analysis uses the supplied CSV/JSON records, with explicit programmatic rules for timestamp handling, duplicate reconciliation, city normalization and refund-parent linkage.')
+add_bullet(doc, 'Numeric results are calculated by Python, DuckDB and scripted statistical routines. Confidence intervals and hypothesis tests are computed programmatically; the four-week forecast uses a weekday-plus-linear-trend OLS model, not a generative AI prediction.')
+add_bullet(doc, 'AI assistance was used during development and review, but it does not make runtime row classifications or generate the published metrics.')
 add_heading(doc, 'Known limitations', 2)
 add_bullet(doc, 'The source ZIP has no separate items or promotions dimension, so SKU-level margin and detailed promotion mechanics cannot be measured.')
 add_bullet(doc, 'Acquisition cost, inventory shrinkage, support costs and lifetime value were not supplied. Reported CM is not fully loaded company profit.')

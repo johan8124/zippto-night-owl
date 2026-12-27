@@ -72,10 +72,12 @@ The randomization unit is the customer. All 42,000 assigned customers are includ
 | All delivered orders per assigned user        | Welch t test                                                       |                   0.12921 |    0.06353 |     0.19488 |   0.00012 | orders / assigned user          |
 | Day delivered orders per assigned user        | Welch t test                                                       |                   0.03263 |   -0.02598 |     0.09124 |   0.27517 | orders / assigned user          |
 | Night variable contribution per assigned user | Welch t test; refunds attributed to original night order           |                 -12.7341  |  -14.3469  |   -11.1213  |   0       | INR / assigned user             |
-| Contribution margin per assigned user         | Welch t test; linked refunds and allocated store-night fixed costs |                 -19.4278  |  -20.8073  |   -18.0483  |   0       | INR / assigned user             |
+| Allocated CM per assigned user (shared fixed-cost view) | Welch t test; linked refunds and allocated store-night fixed costs |          -19.4278  |  -20.8073  |   -18.0483  |   0       | INR / assigned user             |
 | Night AOV                                     | customer-cluster bootstrap ratio                                   |                   0.99322 |   -4.21196 |     5.93293 |   0.696   | INR / delivered order           |
 | All-order AOV                                 | customer-cluster bootstrap ratio                                   |                   0.44049 |   -2.01709 |     3.02064 |   0.753   | INR / delivered order           |
 | Night contribution margin per delivered order | customer-cluster bootstrap ratio; linked refunds                   |                 -24.5733  |  -26.1334  |   -22.9794  |   0.001   | INR / delivered order           |
+
+The -₹19.43 per-user fully allocated CM difference is an allocation view: fixed store-night cost is shared and does not increase because the treatment arm receives free delivery. For causal incremental treatment economics, lead with the -₹12.73 per-assigned-user variable-contribution effect; do not interpret the allocated difference as an extra store-cost effect.
 
 ### Randomization checks
 

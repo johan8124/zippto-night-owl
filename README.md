@@ -11,7 +11,7 @@ The supplied data currently supports a **do not scale unchanged** recommendation
 - 29,343 delivered Night Owl orders over 56 complete days.
 - Night contribution margin after store-night fixed costs: **-₹714,893**, or **-₹24.36 per delivered order**.
 - Free delivery increases delivered night orders by **0.0966 per assigned customer** (95% CI 0.0670 to 0.1262; p < 0.001) and all-hour orders by **0.1292** (95% CI 0.0635 to 0.1949; p < 0.001), but it does not significantly improve night or all-order conversion.
-- AOV is unchanged (night +₹0.99, p = 0.696; all-order +₹0.44, p = 0.753). Night variable contribution falls by **₹12.73 per assigned customer before fixed store costs**, and fully allocated contribution margin falls by **₹19.43** (95% CI -₹20.81 to -₹18.05; p < 0.001).
+- AOV is unchanged (night +₹0.99, p = 0.696; all-order +₹0.44, p = 0.753). The causal variable-contribution impact is **-₹12.73 per assigned customer** before fixed store costs. The **-₹19.43 fully allocated CM/user difference** is an allocation view that assigns shared store-night costs across orders; it is not an incremental fixed-cost effect because total store-night cost does not increase under treatment.
 - The frequency lift fades from +36.6% in week 1 to approximately zero by week 8.
 
 See `reports/preliminary_analysis.md` for methods, arm metrics, city economics, novelty analysis and limitations. All 12 official questions are answered in `reports/12_business_questions.md`, with the full DuckDB query set in `sql/12_business_questions.sql`.
@@ -100,7 +100,7 @@ The dashboard loads `data/processed/dashboard_orders_8w.csv.gz` (the compact 8-w
 
 ## SQL workflow
 
-Run `sql/00_create_views.sql` first from the repository root in DuckDB. Then execute the relevant M1/M2/M4/bonus SQL files. The statistical confidence intervals, bootstrap comparisons, p-values and baseline-adjusted regression are calculated in the reproducible Python pipeline and saved under `data/processed/`.
+The raw ZIP and extracted source CSVs are not committed. On a fresh clone, download the official `zippto_night_owl_v1.zip` and place it at `data/raw/zippto_night_owl_v1.zip`, then run `python src/run_analysis.py --zip data/raw/zippto_night_owl_v1.zip` from the repository root. This extracts the source tables and regenerates the cleaned analysis outputs required by DuckDB. Only after that, run `sql/00_create_views.sql` and the M1/M2/M4/bonus SQL files. The `python src/run_m3_queries.py` runner also depends on those raw extracted source files and the processed outputs. The statistical confidence intervals, bootstrap comparisons, p-values and baseline-adjusted regression are calculated in the reproducible Python pipeline and saved under `data/processed/`.
 
 Example:
 
@@ -161,10 +161,18 @@ Read `reports/preliminary_analysis.md` for the results and the randomization dia
 
 ## AI-use disclosure
 
-AI assistance was used for scaffolding, debugging, analysis review and report/dashboard drafting. The data transformations and results are reproducible from the supplied dataset. The first generic timestamp-parsing approach was wrong for the app source; that mistake and the source-aware correction are recorded in `reports/ai_judgment.md`. The submitter must review and understand every material choice and disclose AI assistance accurately in the walkthrough.
-
+AI assistance was used for scaffolding, debugging, analysis review and report/dashboard drafting. The data transformations and results are reproducible from the supplied dataset. The first generic timestamp-parsing approach was wrong for the app source; that mistake and the source-aware correction are recorded in `reports/ai_judgment.md`.
 ## Submission links
 
-- **Public GitHub repository:** publish this project as a new public repository created after the brief unlocked.
-- **Live dashboard:** add the public Streamlit deployment URL after deployment.
-- **Public report:** add the public PDF / Google Doc URL for the final report. The PDF and DOCX include all 12 answers and the one-page CFO memo.
+- **Public GitHub repository:** https://github.com/johan8124/zippto-night-owl
+- **Live Streamlit dashboard:** https://zippto-night-owl-johan8124.streamlit.app/
+- **Final analysis report (PDF):** https://github.com/johan8124/zippto-night-owl/blob/main/reports/Zippto_Night_Owl_Analysis_Report.pdf
+- **Editable report (DOCX):** https://github.com/johan8124/zippto-night-owl/blob/main/reports/Zippto_Night_Owl_Analysis_Report.docx
+- **All 12 business questions:** `reports/12_business_questions.md`
+
+## Where AI was not used
+
+- The deployed Streamlit dashboard has no LLM, model endpoint or external AI call at runtime. Its filters, KPIs, tables, charts, drill-down and CSV export run through deterministic Python, pandas, Plotly and Streamlit code.
+- No synthetic or AI-generated source records were added. The analysis uses the supplied CSV/JSON data, with explicit cleaning and attribution rules.
+- The numeric outputs are calculated by executable Python/DuckDB and statistical routines. Confidence intervals and significance tests are produced by scripted statistical methods; the four-week forecast is a weekday-plus-linear-trend OLS model, not a generative AI prediction.
+- AI assistance was used during development and review, but it does not make row-level decisions or generate dashboard metrics when the app runs.
