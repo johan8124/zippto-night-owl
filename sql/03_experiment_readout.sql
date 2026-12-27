@@ -1,6 +1,8 @@
 -- M4: Customer-randomized experiment. Run sql/00_create_views.sql first.
 -- Python's src/run_analysis.py computes confidence intervals, p-values, bootstrap
--- intervals, and HC3-adjusted sensitivity estimates. SQL below exposes the arm inputs.
+-- intervals, and HC3-adjusted sensitivity estimates. Refunds are linked to parent
+-- delivered orders by stripping '-R' before Night/Day, city, and margin attribution.
+-- SQL below exposes the corrected customer-level arm inputs.
 
 -- 1. Assignment ratio and unique assignment count.
 SELECT experiment_group, COUNT(DISTINCT customer_id) AS assigned_customers

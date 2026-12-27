@@ -33,3 +33,5 @@ eligible_night_refund_rows_8wk,836
 store_night_combinations_with_deliveries,896
 expected_store_nights_8wk,896
 partial_trailing_rows_after_8wk_window,36
+clean_refund_rows_linked_to_original,10005
+refund_rows_without_original,0

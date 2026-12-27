@@ -1,20 +1,28 @@
-# M3 — 12 business questions and query-backed answers
+# M3 - The 12 business questions: query-backed answers
 
-**Blocked input:** The project brief says there are 12 business questions, but their exact wording was not included in the brief text supplied in this chat, and the dataset archive contains no question document. The prompts must be copied from the official Round 2 page before answers can be completed. No substitute questions have been invented.
+**Definitions applied:** Night is 00:00 inclusive to 04:00 exclusive IST; Day is every other hour. Launch cohort is based on the original delivered order timestamp at/after 28 Sep 2026 00:00 IST. Counts and denominators use delivered orders only. Refund rows are linked to the original delivered order by stripping the `-R` suffix and are attributed to that original order's city and time band.
 
-| # | Exact official question | Validated answer | Query | Evidence / caveat |
-|---:|---|---|---|---|
-| 1 | Pending official prompt | Pending | `sql/12_business_questions_template.sql` | |
-| 2 | Pending official prompt | Pending | `sql/12_business_questions_template.sql` | |
-| 3 | Pending official prompt | Pending | `sql/12_business_questions_template.sql` | |
-| 4 | Pending official prompt | Pending | `sql/12_business_questions_template.sql` | |
-| 5 | Pending official prompt | Pending | `sql/12_business_questions_template.sql` | |
-| 6 | Pending official prompt | Pending | `sql/12_business_questions_template.sql` | |
-| 7 | Pending official prompt | Pending | `sql/12_business_questions_template.sql` | |
-| 8 | Pending official prompt | Pending | `sql/12_business_questions_template.sql` | |
-| 9 | Pending official prompt | Pending | `sql/12_business_questions_template.sql` | |
-| 10 | Pending official prompt | Pending | `sql/12_business_questions_template.sql` | |
-| 11 | Pending official prompt | Pending | `sql/12_business_questions_template.sql` | |
-| 12 | Pending official prompt | Pending | `sql/12_business_questions_template.sql` | |
+All 12 full DuckDB queries are in [`sql/12_business_questions.sql`](../sql/12_business_questions.sql). The query column below gives the core expression used; the SQL file contains the full executable CTEs and joins.
 
-Do not submit with this table incomplete. M3 is worth 20 points.
+| # | Official question | Validated answer | Query used |
+|---:|---|---|---|
+| 1 | How many delivered orders are there after cleaning (all 16 weeks)? | 316,981 delivered orders. | `SELECT COUNT(DISTINCT order_id) FROM clean_orders WHERE status = 'DELIVERED';` |
+| 2 | What is the net GMV (GMV minus refunds) by city since launch? Rank the cities. | 1. Bengaluru ₹32,123,771.74; 2. Mumbai ₹29,164,027.49; 3. Gurugram ₹17,017,372.66; 4. Hyderabad ₹16,815,852.52. Total net GMV: ₹95,121,024.41. | `SUM(delivered.gmv) + SUM(linked_refund.gmv) GROUP BY original_order.city; ORDER BY net_gmv DESC.` |
+| 3 | What share of orders since launch are night orders (%)? | 29,343 / 173,726 = 16.89% of delivered orders. | `100 * COUNT(*) FILTER (WHERE hour_ist BETWEEN 0 AND 3) / COUNT(*) FROM launched_delivered;` |
+| 4 | What is the average order value (GMV) of night orders and of day orders since launch? | Night AOV: ₹475.08 (₹13,940,154.26 / 29,343). Day AOV: ₹575.30 (₹83,063,651.18 / 144,383). | `SUM(gmv) / COUNT(DISTINCT order_id) GROUP BY CASE WHEN hour_ist BETWEEN 0 AND 3 THEN 'Night' ELSE 'Day' END.` |
+| 5 | What is the on-time % (delivered within the promised minutes) for night and for day orders since launch? | Night: 23,566 / 29,343 = 80.31%. Day: 96,136 / 144,383 = 66.58%. | `100 * COUNT(*) FILTER (WHERE delivered_minutes <= promised_minutes) / COUNT(*) GROUP BY Night/Day, among delivered orders.` |
+| 6 | What is the contribution margin per order for night and for day orders since launch (net revenue after discounts, minus rider cost, packaging and night store cost, including store-nights with no orders)? | Night: net revenue after linked refunds ₹3,253,201.95 - rider ₹1,701,894 - packaging ₹205,401 - store cost ₹2,060,800 (896 enabled store-nights, 0 empty) = CM -₹714,893.05; per order -₹24.36. Day: net revenue after linked refunds ₹19,736,432.55 - rider ₹5,026,270 - packaging ₹1,010,681 - store cost ₹0 = CM ₹13,699,481.55; per order ₹94.88. | `(SUM(delivered_net_revenue) + SUM(linked_refund_net_revenue) - SUM(rider_cost) - SUM(packaging_cost) - all_enabled_store_night_cost) / COUNT(DISTINCT delivered_order_id), separately for Night and Day.` |
+| 7 | Which city has the most negative contribution margin per night order? | Hyderabad: -₹54.67 per night order (total night CM -₹276,700.42 across 5,061 orders). | `City-level Night CM / COUNT(DISTINCT delivered Night order_id), with linked refunds and each city's 4 × 56 × ₹2,300 fixed store-night cost; ORDER BY CM_per_order ASC LIMIT 1.` |
+| 8 | What is the night repeat rate: of customers with at least one night order since launch, what % placed 2 or more? | 7,687 of 8,968 Night customers placed at least two delivered Night orders: 85.72%. | `100 * COUNT(*) FILTER (WHERE night_order_count >= 2) / COUNT(*) FROM (GROUP BY customer_id over delivered Night orders).` |
+| 9 | What is the refund rate (refunded GMV as % of GMV) for night and for day orders since launch? | Night: ₹378,998.28 refunded GMV / ₹13,940,154.26 delivered GMV = 2.72% (1,357 refund rows). Day: ₹1,503,782.75 / ₹83,063,651.18 = 1.81% (4,320 refund rows). | `100 * SUM(-linked_refund.gmv) / SUM(delivered.gmv), grouped by original order's Night/Day hour.` |
+| 10 | How many duplicate order rows did you remove? | 3,702 excess duplicate rows removed after reconciling 3,702 duplicate order-ID groups (7,404 rows in those groups). | `COUNT(*) - COUNT(DISTINCT order_id) FROM raw_orders.` |
+| 11 | How many raw rows have timestamps stamped in UTC? | 102,224 raw rows have an explicit trailing Z UTC timestamp. | `COUNT(*) FILTER (WHERE RIGHT(TRIM(CAST(created_at AS VARCHAR)), 1) = 'Z') FROM raw_orders.` |
+| 12 | Experiment: how many night orders per assigned user did the free-delivery group and the control group place since launch, and what is the % lift? | Free delivery: 15,754 orders / 21,098 assigned users = 0.7467 night orders per assigned user. Control: 13,589 / 20,902 = 0.6501. Relative lift = (0.7467 / 0.6501 - 1) × 100 = +14.85% (+0.0966 night orders per assigned user). Zero-order assigned customers remain in both denominators. | `LEFT JOIN all experiment_assignment users to delivered Night order counts; AVG(COALESCE(night_orders, 0)) by experiment_group; (free_delivery_mean / control_mean - 1) * 100.` |
+
+## Interpretation notes
+
+- The Night/Day classification is derived from the original delivered order's IST hour. A refund is not reclassified according to the later refund-event timestamp.
+- Net GMV by city is delivered GMV plus the linked negative refund GMV. Refund rows do not inflate delivered-order counts or AOV denominators.
+- The night fixed-cost amount includes all 16 night-enabled stores for all 56 nights: 896 store-nights × ₹2,300 = ₹2,060,800. The data contains zero enabled store-nights with no delivered order, but the full 896 are counted explicitly.
+- On-time rates use all delivered orders; every delivered order in this dataset has both promised and actual delivery minutes.
+- Experiment means use every assigned user, including customers with zero Night orders.

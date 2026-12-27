@@ -7,28 +7,31 @@
 - M4 customer-level experiment readout, randomization checks, confidence intervals, significance tests, baseline-adjusted sensitivity and weekly novelty trend.
 - Bonus daytime-order analysis and exploratory 4-week demand forecast.
 - Streamlit dashboard source with the required filters, headline KPIs, charts and order-level drill-down.
-- Preliminary CFO memo, AI-judgment log, and an 8-page PDF / editable DOCX analysis report.
+- Final one-page CFO memo, AI-judgment log, and a final PDF / editable DOCX report containing all 12 official question answers.
 
-## Before submission: mandatory missing item
+## M3 status
 
-The exact 12 business-question prompts were not present in the supplied brief text or dataset ZIP. Do not submit the M3 section as complete until the official prompts are copied into `reports/12_business_questions.md`, answered with one saved query each, and reconciled to the report/dashboard. The current template deliberately leaves these unanswered rather than inventing them.
+All 12 official prompts are now recorded in `reports/12_business_questions.md`. Full DuckDB queries are in `sql/12_business_questions.sql`; the answer table includes the result and core query expression for every question. The PDF and DOCX report include the answers and query summaries.
 
-## Create the required public repository
+## Update the existing public repository
 
-1. Create a new **public** repository named `zippto-night-owl` under your own GitHub account. Do not initialize it with a second README, licence or `.gitignore`.
-2. Extract this project bundle locally and open PowerShell in the extracted folder.
-3. Create the repository and push the first snapshot:
+The public repository is `johan8124/zippto-night-owl`. Extract the final update package over the existing local repository folder, allowing updated files to replace older versions. Open PowerShell in that existing repository folder.
+
+1. Review the changed files:
 
 ```powershell
-git init
-git branch -M main
-git add .
-git commit -m "chore: initialize Zippto Night Owl Round 2 analysis"
-git remote add origin https://github.com/<your-username>/zippto-night-owl.git
-git push -u origin main
+git status --short
 ```
 
-4. Continue making genuine, meaningful commits as the 12-question analysis and publishing checks are completed. Do not fabricate commit dates or split meaningless changes just to create a commit pattern.
+2. Stage, commit and push the corrected analysis, dashboard, SQL and report:
+
+```powershell
+git add .
+git commit -m "fix: finalize refund-linked economics and M3 answers"
+git push
+```
+
+Make only genuine commits; do not fabricate commit dates or split meaningless changes to imitate a five-day history.
 
 The raw source ZIP is excluded from Git by `.gitignore`. Download the official release and place it at `data/raw/zippto_night_owl_v1.zip` only when reproducing the pipeline locally.
 
@@ -45,7 +48,7 @@ pytest -q
 streamlit run dashboard/app.py
 ```
 
-The committed `data/processed/clean_orders.csv.gz` lets the dashboard load without rerunning the raw-data pipeline. Re-run the pipeline when validating or changing the analysis.
+The dashboard reads the smaller `data/processed/dashboard_orders_8w.csv.gz` launch-window extract, which includes `analysis_*` fields that attribute refund rows to parent-order dimensions. The full `data/processed/clean_orders.csv.gz` remains in the repository for 16-week SQL analysis. Keep both files and `dashboard/app.py` in the same commit.
 
 ## Publish the live dashboard
 
@@ -77,6 +80,6 @@ Be ready to explain, without reading from the report:
 - Why free delivery can increase order frequency without significantly improving conversion/AOV, while reducing contribution.
 - The first generic timestamp parser's UTC assumption was wrong and how the source-aware rule was validated.
 
-## Status of the submission
+## Final validation notes
 
-This is a strong preliminary build, not a final submission. M3 is blocked by the missing official question wording. The Streamlit app source is syntax-checked, but it has not been launched or verified on Streamlit Community Cloud in this environment. The public repository, public dashboard URL and public report URL must be created and tested by the account owner.
+The local project includes the complete M1-M7 analysis and M3 answer set. After pushing, verify that Streamlit has redeployed the updated dashboard and that its Night Owl CM is -₹714,893.05 (-₹24.36/order). Verify the public PDF link in an incognito window. The SQL is written for DuckDB. With the project virtual environment and requirements installed, run `python src/run_m3_queries.py` from the repository root to create the views and print Q01-Q12 results in one session. Compare those outputs with `reports/12_business_questions.md` before the walkthrough.

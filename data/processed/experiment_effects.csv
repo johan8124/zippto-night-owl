@@ -1,12 +1,12 @@
 metric,method,treatment_minus_control,ci95_low,ci95_high,p_value,unit
 Night successful conversion,two-proportion z test,0.0035309975322002363,-0.004307193715275033,0.011369188779675505,0.37726161867984087,percentage points as proportion
 All-order successful conversion,two-proportion z test,0.0004108025971613083,-0.005458814567977395,0.006280419762300012,0.8908913459911528,percentage points as proportion
-Night order attempts conversion,two-proportion z test,-0.0001962899890454728,-0.008248550244520115,0.007855970266429169,0.96189242885464,percentage points as proportion
+Night order attempts conversion,two-proportion z test,0.0030423519699508406,-0.004813657339941931,0.010898361279843612,0.4478298052592563,percentage points as proportion
 Night delivered orders per assigned user,Welch t test,0.0965766746539306,0.06696001601422705,0.12619333329363416,1.6609750493178342e-10,orders / assigned user
 All delivered orders per assigned user,Welch t test,0.12920655986349416,0.06352837967175258,0.19488474005523576,0.00011548372926808859,orders / assigned user
 Day delivered orders per assigned user,Welch t test,0.03262988520956345,-0.02597754694935544,0.09123731736848234,0.2751700305902763,orders / assigned user
-Night variable contribution per assigned user,Welch t test; before allocated store fixed cost,-12.292454803003004,-13.987665799996474,-10.597243806009534,9.939850071029848e-46,INR / assigned user
-Contribution margin per assigned user,Welch t test; includes eligible refund rows and allocated fixed cost,-18.986123609411354,-20.338077279673875,-17.634169939148833,3.887051856347514e-165,INR / assigned user
+Night variable contribution per assigned user,Welch t test; refunds attributed to original night order,-12.734112172779383,-14.346891615063358,-11.121332730495409,7.309177029119744e-54,INR / assigned user
+Contribution margin per assigned user,Welch t test; linked refunds and allocated store-night fixed costs,-19.42778097918773,-20.807283754708337,-18.048278203667124,5.101522842041892e-166,INR / assigned user
 Night AOV,customer-cluster bootstrap ratio,0.9932186588666809,-4.211963529943989,5.93292728739048,0.696,INR / delivered order
 All-order AOV,customer-cluster bootstrap ratio,0.440489831494574,-2.0170856422091616,3.0206401922635244,0.753,INR / delivered order
-Night contribution margin per delivered order,customer-cluster bootstrap ratio; includes eligible refund rows,-24.031960347095033,-25.588097205855426,-22.413906576293517,0.0009995002498750624,INR / delivered order
+Night contribution margin per delivered order,customer-cluster bootstrap ratio; linked refunds,-24.573270656157064,-26.133372830470698,-22.979438933955233,0.0009995002498750624,INR / delivered order

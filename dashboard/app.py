@@ -6,7 +6,7 @@ import plotly.express as px
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_PATH = ROOT / "data" / "processed" / "clean_orders.csv.gz"
+DATA_PATH = ROOT / "data" / "processed" / "dashboard_orders_8w.csv.gz"
 FORECAST_PATH = ROOT / "data" / "processed" / "night_demand_forecast_4w.csv"
 
 st.set_page_config(
@@ -58,23 +58,25 @@ def load_data() -> pd.DataFrame:
         )
 
     usecols = [
-        "order_id", "customer_id", "store_id", "status", "gmv", "discount",
-        "delivery_fee", "promised_minutes", "delivered_minutes", "city_final",
-        "local_dt", "date_ist", "week_index_from_launch", "hour_band",
-        "in_8wk_window", "experiment_group", "night_eligible", "net_revenue",
-        "rider_cost", "packaging_cost", "store_cost_alloc", "contribution_margin",
+        "order_id", "status", "gmv", "discount", "delivery_fee", "promised_minutes",
+        "delivered_minutes", "local_dt", "net_revenue", "rider_cost", "packaging_cost",
+        "store_cost_alloc", "contribution_margin", "analysis_customer_id", "analysis_store_id",
+        "analysis_city_final", "analysis_local_dt", "analysis_date_ist", "analysis_hour_ist",
+        "analysis_week_index_from_launch", "analysis_hour_band", "analysis_in_8wk_window",
+        "analysis_experiment_group", "analysis_night_eligible",
     ]
     dtype = {
-        "customer_id": "category",
-        "store_id": "category",
         "status": "category",
-        "city_final": "category",
-        "hour_band": "category",
-        "experiment_group": "category",
+        "analysis_customer_id": "category",
+        "analysis_store_id": "category",
+        "analysis_city_final": "category",
+        "analysis_hour_band": "category",
+        "analysis_experiment_group": "category",
         "promised_minutes": "int16",
-        "week_index_from_launch": "int16",
-        "in_8wk_window": "bool",
-        "night_eligible": "bool",
+        "analysis_hour_ist": "int8",
+        "analysis_week_index_from_launch": "int8",
+        "analysis_in_8wk_window": "bool",
+        "analysis_night_eligible": "bool",
     }
 
     df = pd.read_csv(
@@ -82,13 +84,12 @@ def load_data() -> pd.DataFrame:
         compression="gzip",
         usecols=usecols,
         dtype=dtype,
-        parse_dates=["date_ist", "local_dt"],
+        parse_dates=["local_dt", "analysis_local_dt", "analysis_date_ist"],
         low_memory=False,
     )
 
-    # The dashboard is an 8-week launch-window view. The full 16-week history
-    # remains in the analysis outputs for pre-period and experiment checks.
-    df = df.loc[df["in_8wk_window"]].reset_index(drop=True)
+    # This compact extract is already restricted to the eight-week launch cohort.
+    # The full 16-week cleaned source remains available in clean_orders.csv.gz.
     return df
 
 
@@ -102,11 +103,11 @@ except Exception as exc:  # noqa: BLE001
     st.stop()
 
 st.sidebar.header("Explore the data")
-city_options = sorted(data["city_final"].dropna().astype(str).unique().tolist())
+city_options = sorted(data["analysis_city_final"].dropna().astype(str).unique().tolist())
 hour_order = ["00-03", "04-07", "08-11", "12-15", "16-19", "20-23"]
-hour_options = [x for x in hour_order if x in data["hour_band"].astype(str).unique()]
-week_options = sorted(int(x) for x in data["week_index_from_launch"].dropna().unique())
-group_options = [x for x in ["control", "free_delivery"] if x in data["experiment_group"].astype(str).unique()]
+hour_options = [x for x in hour_order if x in data["analysis_hour_band"].astype(str).unique()]
+week_options = sorted(int(x) for x in data["analysis_week_index_from_launch"].dropna().unique())
+group_options = [x for x in ["control", "free_delivery"] if x in data["analysis_experiment_group"].astype(str).unique()]
 
 selected_cities = st.sidebar.multiselect("City", city_options, default=city_options)
 selected_hours = st.sidebar.multiselect("Hour band (IST)", hour_options, default=hour_options)
@@ -121,17 +122,17 @@ night_only = st.sidebar.checkbox(
 
 # Build one row mask, then materialize only one filtered DataFrame.
 mask = (
-    data["city_final"].isin(selected_cities)
-    & data["hour_band"].astype(str).isin(selected_hours)
-    & data["week_index_from_launch"].isin(selected_weeks)
-    & data["experiment_group"].astype(str).isin(selected_groups)
+    data["analysis_city_final"].astype(str).isin(selected_cities)
+    & data["analysis_hour_band"].astype(str).isin(selected_hours)
+    & data["analysis_week_index_from_launch"].isin(selected_weeks)
+    & data["analysis_experiment_group"].astype(str).isin(selected_groups)
 )
 if night_only:
-    mask &= data["night_eligible"]
+    mask &= data["analysis_night_eligible"]
 filtered = data.loc[mask]
 
 st.markdown(
-    '<p class="small-note">Order counts, GMV and AOV use delivered orders. Contribution margin includes negative refund revenue adjustments, with fixed night-store costs allocated to eligible delivered night orders. Repeat rate is the share of purchasing customers with at least two delivered orders in the selected slice.</p>',
+    '<p class="small-note">Order counts, GMV and AOV use delivered orders. Refund revenue is attributed to the original delivered order using the -R order_id link; fixed night-store costs include all enabled store-nights. Repeat rate is the share of purchasing customers with at least two delivered orders in the selected slice.</p>',
     unsafe_allow_html=True,
 )
 
@@ -141,14 +142,14 @@ if filtered.empty:
 
 # Use boolean masks rather than keeping multiple full-width DataFrame copies.
 delivered_mask = filtered["status"].astype(str).eq("DELIVERED")
-delivered = filtered.loc[delivered_mask, ["order_id", "customer_id", "gmv", "delivered_minutes", "promised_minutes", "week_index_from_launch", "city_final", "hour_band"]]
+delivered = filtered.loc[delivered_mask, ["order_id", "analysis_customer_id", "gmv", "delivered_minutes", "promised_minutes", "analysis_week_index_from_launch", "analysis_city_final", "analysis_hour_band"]]
 orders_n = int(delivered["order_id"].nunique())
 gmv = float(delivered["gmv"].sum())
 aov = gmv / orders_n if orders_n else 0.0
 cm_total = float(filtered["contribution_margin"].sum())
 cm_per_order = cm_total / orders_n if orders_n else 0.0
 
-customer_order_counts = delivered.groupby("customer_id", observed=True)["order_id"].nunique()
+customer_order_counts = delivered.groupby("analysis_customer_id", observed=True)["order_id"].nunique()
 repeat_rate = float((customer_order_counts >= 2).mean() * 100) if len(customer_order_counts) else 0.0
 on_time_base = delivered.dropna(subset=["delivered_minutes", "promised_minutes"])
 on_time = (
@@ -182,12 +183,12 @@ else:
 left, right = st.columns([1.25, 1])
 with left:
     st.subheader("Weekly demand and contribution")
-    weekly_cm = filtered.groupby("week_index_from_launch", observed=True).agg(
+    weekly_cm = filtered.groupby("analysis_week_index_from_launch", observed=True).agg(
         contribution_margin_inr=("contribution_margin", "sum")
     )
-    weekly_orders = delivered.groupby("week_index_from_launch", observed=True)["order_id"].nunique().rename("delivered_orders")
+    weekly_orders = delivered.groupby("analysis_week_index_from_launch", observed=True)["order_id"].nunique().rename("delivered_orders")
     weekly = weekly_cm.join(weekly_orders, how="left").fillna({"delivered_orders": 0}).reset_index()
-    weekly["week_label"] = weekly["week_index_from_launch"].map(lambda x: f"Week {int(x)}")
+    weekly["week_label"] = weekly["analysis_week_index_from_launch"].map(lambda x: f"Week {int(x)}")
     week_order = [f"Week {i}" for i in range(1, 9)]
 
     fig = px.line(
@@ -210,9 +211,10 @@ with left:
 
 with right:
     st.subheader("Contribution by city")
-    city_cm = filtered.groupby("city_final", observed=True)["contribution_margin"].sum().rename("contribution_margin_inr")
-    city_orders = delivered.groupby("city_final", observed=True)["order_id"].nunique().rename("delivered_orders")
+    city_cm = filtered.groupby("analysis_city_final", observed=True)["contribution_margin"].sum().rename("contribution_margin_inr")
+    city_orders = delivered.groupby("analysis_city_final", observed=True)["order_id"].nunique().rename("delivered_orders")
     city_summary = city_cm.to_frame().join(city_orders, how="left").fillna({"delivered_orders": 0}).reset_index()
+    city_summary["city_final"] = city_summary["analysis_city_final"].astype(str)
     city_summary["cm_per_order"] = city_summary["contribution_margin_inr"] / city_summary["delivered_orders"].replace(0, pd.NA)
     city_summary["cm_sign"] = ["Negative CM" if x < 0 else "Positive CM" for x in city_summary["contribution_margin_inr"]]
     fig_city = px.bar(
@@ -231,9 +233,10 @@ with right:
     )
 
 st.subheader("Hour-band economics")
-hour_cm = filtered.groupby("hour_band", observed=True)["contribution_margin"].sum().rename("contribution_margin_inr")
-hour_orders = delivered.groupby("hour_band", observed=True)["order_id"].nunique().rename("delivered_orders")
+hour_cm = filtered.groupby("analysis_hour_band", observed=True)["contribution_margin"].sum().rename("contribution_margin_inr")
+hour_orders = delivered.groupby("analysis_hour_band", observed=True)["order_id"].nunique().rename("delivered_orders")
 hour_summary = hour_cm.to_frame().join(hour_orders, how="left").fillna({"delivered_orders": 0}).reset_index()
+hour_summary["hour_band"] = hour_summary["analysis_hour_band"].astype(str)
 hour_summary["cm_per_order"] = hour_summary["contribution_margin_inr"] / hour_summary["delivered_orders"].replace(0, pd.NA)
 hour_order = [x for x in ["00-03", "04-07", "08-11", "12-15", "16-19", "20-23"] if x in hour_summary["hour_band"].astype(str).tolist()]
 hour_summary["hour_band_label"] = hour_summary["hour_band"].astype(str).str.replace("-", "–", regex=False)
@@ -275,18 +278,23 @@ st.subheader("Order-level drill-down")
 status_options = sorted(filtered["status"].dropna().astype(str).unique().tolist())
 status_filter = st.multiselect("Order status", status_options, default=status_options)
 show_cols = [
-    "order_id", "date_ist", "local_dt", "city_final", "store_id", "customer_id",
-    "experiment_group", "hour_band", "status", "gmv", "discount", "delivery_fee",
+    "order_id", "local_dt", "analysis_local_dt", "analysis_city_final",
+    "analysis_store_id", "analysis_customer_id", "analysis_experiment_group",
+    "analysis_hour_band", "status", "gmv", "discount", "delivery_fee",
     "net_revenue", "rider_cost", "packaging_cost", "store_cost_alloc",
     "contribution_margin", "promised_minutes", "delivered_minutes",
 ]
 show_cols = [c for c in show_cols if c in filtered.columns]
 drill = filtered.loc[filtered["status"].astype(str).isin(status_filter), show_cols]
-drill = drill.nlargest(2000, "local_dt")
+drill = drill.nlargest(2000, "analysis_local_dt")
 drill = drill.rename(columns={
-    "order_id": "Order ID", "date_ist": "Order date (IST)", "local_dt": "Order timestamp (IST)",
-    "city_final": "City", "store_id": "Store ID", "customer_id": "Customer ID",
-    "experiment_group": "Experiment group", "hour_band": "Hour band (IST)",
+    "order_id": "Order ID", "local_dt": "Refund / event timestamp (IST)",
+    "analysis_local_dt": "Original order timestamp (IST)",
+    "analysis_city_final": "Original order city",
+    "analysis_store_id": "Original store ID",
+    "analysis_customer_id": "Original customer ID",
+    "analysis_experiment_group": "Original experiment group",
+    "analysis_hour_band": "Original hour band (IST)",
     "status": "Order status", "gmv": "GMV (₹)", "discount": "Discount (₹)",
     "delivery_fee": "Delivery fee (₹)", "net_revenue": "Net revenue (₹)",
     "rider_cost": "Rider cost (₹)", "packaging_cost": "Packaging cost (₹)",
@@ -315,6 +323,6 @@ with st.expander("Metric definitions and interpretation"):
         - **On-time:** delivered orders where actual minutes are less than or equal to promised minutes, among rows with both fields present.
         - **Night Owl only:** 00:00–03:59 IST orders at night-enabled stores in the 8-week experiment window.
 
-        The 12 official business-question prompts were not included in the dataset archive or initial brief text and must be completed against the official portal wording.
+        The 12 official business questions and their query-backed answers are documented in reports/12_business_questions.md and sql/12_business_questions.sql.
         """
     )

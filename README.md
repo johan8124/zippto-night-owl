@@ -9,12 +9,12 @@
 The supplied data currently supports a **do not scale unchanged** recommendation:
 
 - 29,343 delivered Night Owl orders over 56 complete days.
-- Night contribution margin after store-night fixed costs: **-₹694,984**, or **-₹23.68 per delivered order**.
+- Night contribution margin after store-night fixed costs: **-₹714,893**, or **-₹24.36 per delivered order**.
 - Free delivery increases delivered night orders by **0.0966 per assigned customer** (95% CI 0.0670 to 0.1262; p < 0.001) and all-hour orders by **0.1292** (95% CI 0.0635 to 0.1949; p < 0.001), but it does not significantly improve night or all-order conversion.
-- AOV is unchanged (night +₹0.99, p = 0.696; all-order +₹0.44, p = 0.753). Night variable contribution falls by **₹12.29 per assigned customer before fixed store costs**, and fully allocated contribution margin falls by **₹18.99** (95% CI -₹20.34 to -₹17.63; p < 0.001).
+- AOV is unchanged (night +₹0.99, p = 0.696; all-order +₹0.44, p = 0.753). Night variable contribution falls by **₹12.73 per assigned customer before fixed store costs**, and fully allocated contribution margin falls by **₹19.43** (95% CI -₹20.81 to -₹18.05; p < 0.001).
 - The frequency lift fades from +36.6% in week 1 to approximately zero by week 8.
 
-See `reports/preliminary_analysis.md` for methods, arm metrics, city economics, novelty analysis and limitations. These findings must still be reconciled with the exact 12 official business questions before submission.
+See `reports/preliminary_analysis.md` for methods, arm metrics, city economics, novelty analysis and limitations. All 12 official questions are answered in `reports/12_business_questions.md`, with the full DuckDB query set in `sql/12_business_questions.sql`.
 
 ## Repository structure
 
@@ -28,17 +28,18 @@ zippto-night-owl/
 ├── reports/
 │   ├── data_quality_audit.md          # M1: issue counts, fixes, before/after
 │   ├── preliminary_analysis.md        # M2/M4: economics and experiment
-│   ├── cfo_memo_preliminary.md        # M6: one-page decision memo draft
+│   ├── cfo_memo_preliminary.md        # M6: one-page CFO memo
 │   ├── ai_judgment.md                 # M7: where AI helped / failed / checks
 │   ├── demand_forecast.md             # Bonus: four-week demand forecast
-│   └── 12_business_questions.md       # M3 answer table (awaiting exact prompts)
+│   └── 12_business_questions.md       # M3: all 12 official answers
 ├── sql/
 │   ├── 00_create_views.sql
 │   ├── 01_data_quality_checks.sql
 │   ├── 02_unit_economics.sql
 │   ├── 03_experiment_readout.sql
 │   ├── 04_bonus_daytime_spillover.sql
-│   └── 12_business_questions_template.sql
+│   ├── 12_business_questions.sql      # M3: executable Q01-Q12 queries
+│   └── 12_business_questions_template.sql # pointer to completed query file
 ├── src/
 │   ├── run_analysis.py                # Cleaning + core analysis pipeline
 │   ├── forecast_night_demand.py       # Exploratory four-week forecast
@@ -72,7 +73,7 @@ Download the official `zippto_night_owl_v1.zip` release and place it at:
 data/raw/zippto_night_owl_v1.zip
 ```
 
-The raw ZIP and extracted source tables are ignored by Git to avoid duplicating the competition data. The cleaned, compressed order-level analytical table is versioned because the public Streamlit app needs it at runtime.
+The raw ZIP and extracted source tables are ignored by Git to avoid duplicating the competition data. The cleaned, compressed full-history analytical table is versioned for SQL reproducibility. The Streamlit app reads the smaller `dashboard_orders_8w.csv.gz` launch-window extract to reduce memory use.
 
 ### 3. Run the cleaning and analysis pipeline
 
@@ -95,7 +96,7 @@ pytest -q
 streamlit run dashboard/app.py
 ```
 
-The dashboard includes city, hour-band, experiment-week and experiment-group filters; a Night Owl eligibility toggle; order, GMV, AOV, contribution margin, repeat-rate and on-time metrics; weekly trends; city/hour economics; forecast view; and order-level drill-down.
+The dashboard loads `data/processed/dashboard_orders_8w.csv.gz` (the compact 8-week extract) and includes city, hour-band, experiment-week and experiment-group filters; a Night Owl eligibility toggle; order, GMV, AOV, contribution margin, repeat-rate and on-time metrics; weekly trends; city/hour economics; forecast view; and order-level drill-down.
 
 ## SQL workflow
 
@@ -107,16 +108,22 @@ Example:
 python -c "import duckdb; c=duckdb.connect(); c.execute(open('sql/00_create_views.sql', encoding='utf-8').read()); print(c.execute(open('sql/02_unit_economics.sql', encoding='utf-8').read()).fetchall())"
 ```
 
-For multi-query SQL files, run statements in a DuckDB SQL editor or Python cell individually so each result set can be inspected.
+Run the complete question set one query at a time and print all 12 result sets with:
+
+```powershell
+python src/run_m3_queries.py
+```
+
+This script creates the views from `sql/00_create_views.sql` and executes the 12 labelled query blocks in `sql/12_business_questions.sql` in one DuckDB session.
 
 ## Data-quality decisions (M1)
 
 - Deduplicate on `order_id` only after reconciling every duplicate group on normalized timestamp and business attributes.
 - Prefer the `app` row when a matching `app` / `legacy_pos` duplicate exists.
 - Interpret naive `app` timestamps as IST; parse `legacy_pos` timestamps as UTC and convert to IST.
-- Normalize 13 city spellings to Bengaluru, Mumbai, Gurugram and Hyderabad.
+- Normalize 13 city labels; nine noncanonical aliases affecting 102,359 rows map to Bengaluru, Mumbai, Gurugram and Hyderabad.
 - Exclude test orders using `is_test` after deduplication.
-- Preserve negative-GMV `REFUNDED` rows as negative net-revenue adjustments; do not count them as delivered orders or charge another rider/packaging cost.
+- Preserve negative-GMV `REFUNDED` rows as negative net-revenue adjustments; link all 10,005 clean refund rows to their delivered parents using the `-R` suffix (zero orphans), attribute to the original order time/city/experiment, and do not count them as delivered orders or charge another rider/packaging cost.
 - Do not treat missing `delivered_minutes` on non-delivered statuses as zero.
 
 See `reports/data_quality_audit.md` for the before/after counts and documented limitations.
@@ -142,16 +149,15 @@ Night Owl eligibility is 00:00–03:59 IST at a `night_enabled` store in the 56-
 - Conversion uses a two-proportion test; per-customer outcomes use Welch tests; AOV and CM/order use customer-cluster bootstrap intervals; baseline-adjusted HC3 regressions are sensitivity checks.
 - Novelty is assessed week by week over the eight launch weeks.
 
-Read `reports/preliminary_analysis.md` for the results and the randomization diagnostics.
+Read `reports/preliminary_analysis.md` for the results and the randomization diagnostics. All M3 answers are in `reports/12_business_questions.md`.
 
-## Known limitations / incomplete submission items
+## Known limitations and assumptions
 
 1. The ZIP has no separate items or promotions dimension; item-level margin and richer promo attribution cannot be validated.
-2. Refund rows have no `original_order_id`; their originating order-hour cannot be recovered. The 619 00:00–04:00 refund rows at non-night-enabled stores are reported separately and not charged to Night Owl service.
+2. Refunds are linked to parent delivered orders through the `-R` suffix and attributed to parent order time/city. This is specific to the supplied dataset convention and should be validated if source IDs change.
 3. Acquisition cost, shrinkage, inventory, customer-support and lifetime-value data are not supplied.
 4. The four-week forecast is an exploratory weekday-plus-linear-trend baseline trained on only 56 launch days; it is not holiday/weather-aware.
-5. **The exact wording of the 12 official business questions was not included in the brief text supplied for analysis or in the ZIP.** M3 is not complete until those prompts are added and answered with one query each. See `reports/12_business_questions.md`.
-6. The dashboard has been implemented locally but must be deployed to a public no-login host and verified in an incognito window before final submission.
+5. All 12 official business questions are answered in `reports/12_business_questions.md`; full executable query text is in `sql/12_business_questions.sql`.
 
 ## AI-use disclosure
 
@@ -161,4 +167,4 @@ AI assistance was used for scaffolding, debugging, analysis review and report/da
 
 - **Public GitHub repository:** publish this project as a new public repository created after the brief unlocked.
 - **Live dashboard:** add the public Streamlit deployment URL after deployment.
-- **Public report:** add the public PDF / Google Doc URL after finalizing the 12-question answer table and CFO memo.
+- **Public report:** add the public PDF / Google Doc URL for the final report. The PDF and DOCX include all 12 answers and the one-page CFO memo.

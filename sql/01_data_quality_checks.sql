@@ -73,3 +73,15 @@ WHERE u.customer_id IS NULL;
 SELECT COUNT(*) AS unmatched_assignment_rows
 FROM clean_orders c LEFT JOIN experiment_assignment e USING (customer_id)
 WHERE e.customer_id IS NULL;
+
+
+-- 10. Refund linkage: every -R refund row must map to one delivered original order.
+SELECT
+    COUNT(*) AS clean_refund_rows,
+    COUNT(o.order_id) AS refunds_with_delivered_parent,
+    COUNT(*) - COUNT(o.order_id) AS orphan_refund_rows
+FROM clean_orders r
+LEFT JOIN clean_orders o
+  ON regexp_replace(r.order_id, '-R$', '') = o.order_id
+ AND o.status = 'DELIVERED'
+WHERE r.status = 'REFUNDED';

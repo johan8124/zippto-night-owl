@@ -1,0 +1,3 @@
+Cleaned and reconciled 340,249 raw order rows, correcting 3,702 duplicate rows, 13 city labels, mixed UTC/IST timestamps, test orders and 10,005 refund links.
+Evaluated Night Owl unit economics across four cities and six hour bands, and measured the customer-randomized free-delivery experiment with confidence intervals, significance tests, baseline checks and week-by-week novelty analysis.
+Published a filterable Streamlit dashboard, 12 query-backed business answers, a CFO decision memo, an exploratory four-week forecast and a transparent AI-use/validation log.

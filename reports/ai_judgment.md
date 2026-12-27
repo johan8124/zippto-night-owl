@@ -2,20 +2,22 @@
 
 ## Where AI helped
 
-- Suggested a reproducible pipeline structure, data-quality checks, customer-level experiment analysis, and dashboard metric definitions.
-- Helped draft SQL and Python scaffolding and explain statistical test choices.
+- Suggested reproducible Python/SQL pipeline structure, duplicate reconciliation checks, statistical tests, dashboard scaffolding and report organization.
+- Helped inspect edge cases and identify when refund events need attribution to their delivered parent order.
 
 ## How outputs were checked
 
-- Reconciled duplicate order IDs after city normalization and source-aware timezone conversion; every duplicate group matched on business attributes and normalized timestamp.
-- Checked every timestamp parsed, every city mapped, and every non-test order joined to customer, store, rider, hourly cost, and assignment dimensions.
-- Recomputed contribution margin from the supplied JSON cost sheet and hourly rider-cost table; reconciled all 896 store-night allocations to ₹2,060,800.
-- Used customer-level randomization units, zero-filled customers with no night orders, and added cluster bootstrap / baseline-adjusted sensitivity checks.
+- Duplicate groups were checked on normalized timestamps and business attributes before deduplication.
+- Every raw timestamp parsed; app timestamps were interpreted as IST and legacy_pos timestamps converted from UTC to IST.
+- All 10,005 clean refund rows were linked to one delivered parent using the '-R' suffix; city, date, hour, experiment arm and refund-rate buckets use parent attributes.
+- Recomputed the margin build-up from the provided 22% gross margin, delivery fee, hourly rider cost, ₹7 packaging and ₹2,300 per enabled store-night; all 896 store-nights were included.
+- Experiment metrics use the customer as randomization unit, retain all 42,000 assigned users including zero-order users, and include baseline-adjusted HC3 checks.
 
 ## One place the first AI-assisted approach was wrong
 
-A generic first-pass parser treated every timestamp as UTC. That would shift the app's naive timestamps by 5 hours 30 minutes and misclassify the midnight window. Inspection showed all `app` rows are timezone-naive, all `legacy_pos` rows carry `Z`, and cross-source duplicate orders match exactly only when app timestamps are interpreted as IST and legacy timestamps as UTC. The pipeline was corrected and this convention is now asserted in code.
+The first generic timestamp parser assumed every timestamp was UTC. That would move app timestamps by 5 hours 30 minutes and misclassify the midnight window. Inspection showed app rows are timezone-naive IST and legacy_pos rows end in Z. The pipeline was corrected and validated against duplicate order matches.
+A second first-pass accounting approach bucketed refund rows by refund-event timestamp. The challenge explicitly links refunds to the original order, so the analysis was corrected to strip the '-R' suffix and attribute the negative GMV/revenue to the original delivered order's city and Night/Day bucket.
 
-## Human judgment still required
+## Human judgment and limits
 
-The archive has no `original_order_id` on refund rows and no items/promotions dimensions. AI cannot reconstruct these missing relationships. They are documented as limitations rather than filled with invented values.
+AI cannot invent missing SKU economics, acquisition cost, shrinkage, support cost or lifetime value. Those missing dimensions are disclosed rather than imputed.

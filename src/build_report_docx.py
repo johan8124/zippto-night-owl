@@ -18,6 +18,7 @@ FIG.mkdir(parents=True, exist_ok=True)
 
 # Load reviewed outputs only. No new analytical calculations are introduced here.
 city = pd.read_csv(PROC / 'night_economics_by_city.csv')
+city_hour = pd.read_csv(PROC / 'economics_by_city_and_hour.csv')
 effects = pd.read_csv(PROC / 'experiment_effects.csv').set_index('metric')
 weekly = pd.read_csv(PROC / 'experiment_weekly_trend.csv')
 forecast = pd.read_csv(PROC / 'night_demand_forecast_4w.csv')
@@ -237,7 +238,7 @@ rr.font.color.rgb = RGBColor.from_string(MUTED)
 # Footer with page number field
 footer = sec.footer.paragraphs[0]
 footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
-fr = footer.add_run('PRELIMINARY ANALYSIS  •  21 DEC 2026  •  ')
+fr = footer.add_run('INDIA AI OPEN | ZIP P T O NIGHT OWL  •  27 DEC 2026  •  ')
 fr.font.size = Pt(7.5)
 fr.font.color.rgb = RGBColor.from_string(MUTED)
 fld = OxmlElement('w:fldSimple')
@@ -255,28 +256,28 @@ p = doc.add_paragraph()
 r = p.add_run('Night-time unit economics & free-delivery experiment')
 r.font.size = Pt(16); r.font.color.rgb = RGBColor.from_string(MUTED)
 p = doc.add_paragraph()
-r = p.add_run('Decision report  |  Data period: 28 Sep–22 Nov 2026  |  Prepared: 21 Dec 2026')
+r = p.add_run('Decision report  |  Data period: 28 Sep–22 Nov 2026  |  Prepared: 27 Dec 2026')
 r.font.size = Pt(8.5); r.font.color.rgb = RGBColor.from_string(MUTED)
-add_callout(doc, 'PRELIMINARY - M3 IS NOT COMPLETE: The exact 12 official business questions were not included in the supplied brief text or dataset ZIP.', fill='FFF3D6', accent='8B5A00', size=9.2)
+add_callout(doc, 'FINAL ANALYSIS | All 12 official business questions are answered with query references in Section 5 and sql/12_business_questions.sql.', fill=PALE, accent=TEAL, size=9.2)
 add_heading(doc, 'Executive summary', 1)
 doc.add_paragraph(
     'Do not scale the current 00:00–04:00 delivery model or blanket free-delivery offer unchanged. '
     'Night operations create positive variable contribution before fixed store costs, but current order density '
-    'does not cover the ₹2,300 per enabled store-night. Total Night Owl contribution margin is -₹694,984 '
-    '(-₹23.68 per delivered night order) over 56 days.'
+    'does not cover the ₹2,300 per enabled store-night. After linking refunds to their original orders, total Night Owl contribution margin is -₹714,893 '
+    '(-₹24.36 per delivered night order) over 56 days.'
 )
 doc.add_paragraph(
     'Free delivery increases night orders by 0.0966 and all-hour orders by 0.1292 per assigned customer, but does not '
     'create a statistically significant night or all-order conversion lift, nor an AOV lift. Night variable contribution '
-    'falls by ₹12.29 per assigned customer before fixed store costs; fully allocated night contribution margin falls by ₹18.99. '
+    'falls by ₹12.73 per assigned customer before fixed store costs; fully allocated night contribution margin falls by ₹19.43. '
     'The frequency lift declines to effectively zero by week 8.'
 )
 add_heading(doc, 'Decision at a glance', 2)
 add_table(doc, ['Measure', 'Observed result', 'What it means'], [
-    ('Night contribution margin', '-₹694,984', 'Night service loses money after fixed store-night costs.'),
-    ('CM per delivered night order', '-₹23.68', 'Current average order does not cover allocated fixed costs.'),
+    ('Night contribution margin', '-₹714,893', 'Night service loses money after fixed store-night costs.'),
+    ('CM per delivered night order', '-₹24.36', 'Current average order does not cover allocated fixed costs.'),
     ('Night orders / store-night', '32.75', 'Below the estimated 49–50 break-even density.'),
-    ('Free-delivery CM effect / user', '-₹18.99', 'Subsidy worsens economics despite more repeat orders.'),
+    ('Free-delivery CM effect / user', '-₹19.43', 'Subsidy worsens economics despite more frequent orders.'),
     ('Week-8 frequency lift', '-0.03%; p = 0.994', 'No measurable treatment lift remains by week 8.'),
 ], widths=[1.65, 1.35, 3.55], font_size=8.5)
 add_heading(doc, 'Recommended operating response', 2)
@@ -295,34 +296,35 @@ add_table(doc, ['Issue', 'Before', 'Fix / after'], [
     ('Cross-source duplicate groups', '1,547', 'Keep one canonical row; prefer app when both sources exist.'),
     ('Same-source duplicate groups', '2,155', 'Keep one canonical row after attribute agreement.'),
     ('Duplicate business conflicts', '—', '0 after city/time normalization.'),
-    ('City spellings', '13 variants', 'Mapped to Bengaluru, Mumbai, Gurugram, Hyderabad; 0 unmapped.'),
+    ('City spellings', '13 raw labels; 102,359 rows use aliases', '9 noncanonical aliases mapped to 4 cities; 0 unmapped.'),
     ('Explicit UTC timestamps', '102,224', 'Parse UTC, convert to IST.'),
     ('Naive timestamps', '238,025', 'Interpret as IST for app source.'),
     ('Test orders', '917 rows / 900 IDs', 'Remove 900 unique test orders after deduplication.'),
-    ('Negative GMV', '10,128 raw rows', 'All refunds; retain 10,005 clean refund rows as negative revenue.'),
+    ('Negative GMV refunds', '10,128 raw rows', '10,005 clean refunds retained; all linked to delivered parents.'),
+    ('Refund linkage', '10,005 clean refund rows', '10,005 linked by -R order_id suffix; 0 orphans.'),
     ('Final clean records', '—', '335,647 unique non-test orders.'),
 ], widths=[1.55, 1.55, 3.45], font_size=7.8)
 add_heading(doc, 'Timestamp rule matters for the night window', 2)
 doc.add_paragraph('Every app row has a naive timestamp; every legacy_pos row has a trailing Z. The pipeline interprets app timestamps as IST and converts legacy_pos timestamps from UTC to IST. Duplicate IDs across the two sources match on the same instant after this conversion. Applying utc=True to every row would shift app timestamps by 5 hours 30 minutes and misclassify orders around midnight.')
 add_heading(doc, 'Refund, cancellation and missing-value treatment', 2)
-add_bullet(doc, 'Negative-GMV records are REFUNDED. They reverse net revenue but are not counted as delivered orders and do not incur a second rider or packaging charge.')
-add_bullet(doc, 'CANCELLED orders are not recognized as sales. Missing delivered_minutes on non-delivered statuses are not imputed.')
-add_bullet(doc, 'Refund rows lack original_order_id. Their original purchase hour cannot be reconstructed. The 619 00:00–04:00 refund rows at non-night-enabled stores (-₹47,820.26) are shown separately, not attributed to Night Owl.')
+add_bullet(doc, 'Negative-GMV records are REFUNDED. All 10,005 clean refund rows link to a delivered parent by the -R order_id suffix (0 orphans); negative revenue is attributed to the parent order city, time, week and experiment group.')
+add_bullet(doc, 'CANCELLED orders are not recognized as sales. Missing delivered_minutes on non-delivered statuses are not imputed. Refund rows reverse revenue but do not add a second rider or packaging charge.')
+add_bullet(doc, 'The -R suffix provides the parent-order link in this dataset. Refunds are classified using the original order timestamp, not the later refund-event timestamp.')
 
 # PAGE 3: M2 economics
 doc.add_page_break()
 add_heading(doc, '2. Night unit economics', 1)
 doc.add_paragraph('The cost sheet specifies net revenue as 22% of GMV after discounts plus delivery-fee revenue. Contribution margin subtracts rider, packaging and allocated night-store costs. Rider cost is assigned by IST hour, packaging costs ₹7 per delivered order, and night store cost is ₹2,300 per enabled store-night.')
-add_callout(doc, 'Night Owl CM = ₹3,273,111 net revenue − ₹1,701,894 rider − ₹205,401 packaging − ₹2,060,800 fixed store = -₹694,984.', fill=PALE, accent=NAVY, size=9)
+add_callout(doc, 'Night Owl CM = ₹3,253,202 net revenue after linked refunds − ₹1,701,894 rider − ₹205,401 packaging − ₹2,060,800 fixed store = -₹714,893.', fill=PALE, accent=NAVY, size=9)
 add_table(doc, ['Metric', 'Result'], [
     ('Eligible delivered night orders', '29,343'),
-    ('Net revenue after eligible refund adjustments', '₹3,273,110.60'),
+    ('Net revenue after linked refund adjustments', '₹3,253,201.95'),
     ('Rider cost', '₹1,701,894.00'),
     ('Packaging cost', '₹205,401.00'),
     ('Night-store fixed cost (896 store-nights)', '₹2,060,800.00'),
-    ('Variable contribution before fixed store cost', '₹1,365,815.60'),
-    ('Contribution margin after store cost', '-₹694,984.40'),
-    ('Contribution margin / delivered order', '-₹23.68'),
+    ('Variable contribution before fixed store cost', '₹1,345,906.95'),
+    ('Contribution margin after store cost', '-₹714,893.05'),
+    ('Contribution margin / delivered order', '-₹24.36'),
     ('Average delivered orders / enabled store-night', '32.75'),
 ], widths=[3.65, 2.9], font_size=8.7)
 add_heading(doc, 'City-level economics', 2)
@@ -330,7 +332,13 @@ city_rows = []
 for _, row in city.iterrows():
     city_rows.append((row['city'], f"{int(row['night_delivered_orders']):,}", f"{row['orders_per_store_night']:.2f}", f"₹{row['contribution_margin_per_delivered_order_inr']:.2f}", f"{row['break_even_deliveries_per_store_night']:.1f}"))
 add_table(doc, ['City', 'Night deliveries', 'Orders / store-night', 'CM / order', 'Break-even density'], city_rows, widths=[1.2, 1.1, 1.45, 1.1, 1.7], font_size=8)
-add_picture(doc, city_fig, 6.45)
+add_heading(doc, 'Contribution margin per order by city and hour band (₹)', 2)
+hour_order = ['00-03', '04-07', '08-11', '12-15', '16-19', '20-23']
+city_hour_rows = []
+for city_name in ['Bengaluru', 'Gurugram', 'Hyderabad', 'Mumbai']:
+    part = city_hour[city_hour['city'].eq(city_name)].set_index('hour_band')
+    city_hour_rows.append([city_name] + [f"{part.loc[h, 'contribution_margin_per_delivered_order_inr']:.2f}" for h in hour_order])
+add_table(doc, ['City'] + hour_order, city_hour_rows, widths=[1.15, .88, .88, .88, .88, .88, .88], font_size=7.2)
 
 
 # PAGE 4: Experiment
@@ -352,31 +360,45 @@ add_table(doc, ['Outcome', 'Difference', '95% CI', 'p-value'], [
     ('All-order successful conversion', '+0.041 pp', '-0.546 to +0.628 pp', '0.891'),
     ('Night orders / assigned user', '+0.0966', '+0.0670 to +0.1262', '<0.001'),
     ('All orders / assigned user', '+0.1292', '+0.0635 to +0.1949', '<0.001'),
-    ('Night variable contribution / user', '-₹12.29', '-₹13.99 to -₹10.60', '<0.001'),
-    ('Night CM / assigned user', '-₹18.99', '-₹20.34 to -₹17.63', '<0.001'),
+    ('Night variable contribution / user', '-₹12.73', '-₹14.35 to -₹11.12', '<0.001'),
+    ('Night CM / assigned user', '-₹19.43', '-₹20.81 to -₹18.05', '<0.001'),
     ('Night AOV', '+₹0.99', '-₹4.21 to +₹5.93', '0.696'),
     ('All-order AOV', '+₹0.44', '-₹2.02 to +₹3.02', '0.753'),
 ], widths=[2.0, 1.15, 2.05, .9], font_size=7.5)
 add_heading(doc, 'Interpretation', 2)
-doc.add_paragraph('Free delivery increases order frequency, both at night (+0.0966 night orders per assigned customer) and across all hours (+0.1292), but neither night nor all-order conversion improves significantly. AOV is also unchanged. The margin penalty is not just the fixed-cost allocation: variable night contribution falls by ₹12.29 per assigned customer before store-night fixed cost, while fully allocated CM falls by ₹18.99. Baseline-adjusted HC3 estimates remain similar: -₹12.31 for variable contribution and -₹19.23 for fully allocated CM per assigned customer.')
+doc.add_paragraph('Free delivery increases order frequency, both at night (+0.0966 night orders per assigned customer) and across all hours (+0.1292), but neither night nor all-order conversion improves significantly. AOV is also unchanged. Refunds are attributed to parent orders. The subsidy reduces night variable contribution by ₹12.73 per assigned customer before fixed costs, and fully allocated CM by ₹19.43. Baseline-adjusted HC3 effects remain similar at -₹12.75 and -₹19.67 respectively.')
 
 # PAGE 5: Novelty / bonus
 doc.add_page_break()
 add_heading(doc, '4. Novelty, daytime spillover and forecast', 1)
-add_picture(doc, novelty_fig, 6.65)
-add_caption(doc, 'Figure 2. Relative lift in delivered Night Owl orders per assigned user by experiment week.')
+chart_pair = doc.add_table(rows=1, cols=2)
+chart_pair.autofit = False
+chart_pair.columns[0].width = Inches(3.15)
+chart_pair.columns[1].width = Inches(3.15)
+for cell, path, caption in [
+    (chart_pair.cell(0, 0), novelty_fig, 'Frequency lift by experiment week'),
+    (chart_pair.cell(0, 1), forecast_fig, 'Four-week forecast with 95% prediction interval'),
+]:
+    para = cell.paragraphs[0]
+    para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    para.add_run().add_picture(str(path), width=Inches(3.0))
+    cap = cell.add_paragraph()
+    cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    cap.paragraph_format.space_after = Pt(0)
+    run = cap.add_run(caption)
+    run.italic = True
+    run.font.size = Pt(7.2)
+    run.font.color.rgb = RGBColor.from_string(MUTED)
 novelty_rows = []
 for _, row in weekly.iterrows():
     novelty_label = f"{row['lift_pct']:+.2f}%" if int(row['week']) == 8 else f"{row['lift_pct']:+.1f}%"
     novelty_rows.append((int(row['week']), novelty_label, '<0.001' if row['p_value'] < .001 else f"{row['p_value']:.3f}"))
-add_table(doc, ['Week', 'Relative frequency lift', 'p-value'], novelty_rows, widths=[1.0, 2.2, 1.3], font_size=8)
-doc.add_paragraph('The frequency lift falls from +36.6% in week 1 to approximately zero in week 8 (-0.03%; p = 0.994). This is consistent with novelty decay, not a durable lift across the full eight-week window.')
+add_table(doc, ['Week', 'Relative frequency lift', 'p-value'], novelty_rows, widths=[1.0, 2.2, 1.3], font_size=7.6)
+doc.add_paragraph('The frequency lift falls from +36.6% in week 1 to approximately zero in week 8 (-0.03%; p = 0.994), consistent with novelty decay rather than a durable lift.')
 add_heading(doc, 'Daytime spillover', 2)
-doc.add_paragraph('Night buyers averaged 3.439 daytime orders over the post-launch window, versus 3.437 for non-night buyers. This comparison is descriptive only. The randomized treatment effect on daytime orders per assigned customer is +0.033 (95% CI -0.026 to +0.091; p = 0.275), so there is no clear evidence of daytime spillover from the free-delivery treatment.')
+doc.add_paragraph('Night buyers averaged 3.439 daytime orders over the post-launch window, versus 3.437 for non-night buyers. This is descriptive only. The randomized treatment effect on daytime orders per assigned customer is +0.033 (95% CI -0.026 to +0.091; p = 0.275), so there is no clear causal daytime spillover.')
 add_heading(doc, 'Four-week demand forecast', 2)
-add_picture(doc, forecast_fig, 6.65)
-add_caption(doc, 'Figure 3. Expected daily delivered night orders and 95% prediction intervals for 23 Nov–20 Dec 2026.')
-doc.add_paragraph('The weekday-plus-linear-trend baseline forecasts approximately 13,433 delivered night orders over four weeks. Summed daily prediction-interval bounds are 11,841–15,025; these are planning ranges, not a calibrated aggregate interval. The model uses only 56 daily observations and has no holiday, weather, stockout or marketing inputs. Demand forecasts do not establish profitability.')
+doc.add_paragraph('The weekday-plus-linear-trend baseline forecasts approximately 13,433 delivered Night orders for 23 Nov–20 Dec 2026. Summed daily prediction-interval bounds are 11,841–15,025 (planning range, not a calibrated aggregate interval). The model uses 56 daily observations and has no holiday, weather, stockout or marketing inputs. Demand forecasts do not establish profitability.')
 
 # PAGE 6: One-page memo
 doc.add_page_break()
@@ -392,41 +414,104 @@ r.font.size = Pt(8); r.font.color.rgb = RGBColor.from_string(MUTED)
 add_callout(doc, 'Decision: stop the blanket night fee waiver. Retain only a tightly controlled, high-density pilot while testing paid / partial delivery fees and store-night cost changes.', fill='FFF3D6', accent='8B5A00', size=9.4)
 add_heading(doc, 'Three pieces of evidence', 2)
 for txt in [
-    'Night operations lose money after fixed store cost. Across 29,343 eligible delivered orders over 56 days, contribution margin is -₹694,984 (-₹23.68 per delivered order). Fixed night-store costs are ₹2,060,800 across 896 store-nights. Current density averages 32.75 delivered orders per store-night versus an estimated 49–50 required to break even.',
+    'Night operations lose money after fixed store cost. Across 29,343 eligible delivered orders over 56 days, contribution margin is -₹714,893 (-₹24.36 per delivered order) after parent-linked refund adjustments. Fixed night-store costs are ₹2,060,800 across all 896 store-nights. Current density averages 32.75 orders/store-night versus city break-even densities of roughly 49–51.',
     'Free delivery increases frequency, not conversion or basket size. Night orders rise by 0.0966 per assigned customer and all-hour orders by 0.1292 (both p < 0.001). Yet night conversion lift is +0.353 pp (95% CI -0.431 to +1.137; p = 0.377), all-order conversion lift is +0.041 pp (95% CI -0.546 to +0.628; p = 0.891), and neither night nor all-order AOV changes significantly.',
-    'The subsidy erodes contribution before fixed costs and its frequency effect fades. Night variable contribution falls by ₹12.29 per assigned customer (95% CI -₹13.99 to -₹10.60; p < 0.001), with fully allocated CM down ₹18.99 (95% CI -₹20.34 to -₹17.63). Relative frequency lift declines from +36.6% in week 1 to -0.03% in week 8 (p = 0.994).',
+    'The subsidy erodes contribution before fixed costs and its frequency effect fades. Night variable contribution falls by ₹12.73 per assigned customer (95% CI -₹14.35 to -₹11.12; p < 0.001), with fully allocated CM down ₹19.43 (95% CI -₹20.81 to -₹18.05). Relative frequency lift declines from +36.6% in week 1 to -0.03% in week 8 (p = 0.994).',
 ]:
     add_bullet(doc, txt)
 add_heading(doc, 'Recommended action', 2)
 doc.add_paragraph('Stop the blanket night fee waiver and do not expand the four-city model unchanged. Keep a controlled pilot only where demand can approach 49–50 deliveries per enabled store-night. Test a paid or partial fee and store-hour consolidation. Bengaluru is closest to break-even (44.96 orders per store-night); Gurugram and Hyderabad average 23.39 and 22.59 respectively. Use contribution margin per assigned customer as the experiment guardrail, not order lift alone.')
 add_heading(doc, 'Risks and caveats', 2)
 add_bullet(doc, 'A small pre-period conversion imbalance exists; baseline-adjusted HC3 sensitivity leaves the margin result materially unchanged.')
-add_bullet(doc, 'Refunds have no original-order link. Items and promotions dimensions are absent; acquisition, shrinkage, support and LTV costs are not supplied. This is contribution margin under the provided cost sheet, not fully loaded company profit.')
-add_bullet(doc, 'Break-even assumes observed variable contribution per order is stable as volume scales. The 12 official business questions remain to be answered before this memo is final.')
+add_bullet(doc, 'No separate items/promotions dimensions, acquisition, shrinkage, support or LTV costs are supplied. This is contribution margin under the provided cost sheet, not fully loaded company profit.')
+add_bullet(doc, 'Break-even assumes observed variable contribution per order remains stable as volume scales. Refunds are linked by -R suffix and assigned to original-order time and city.')
 
-# PAGE 7: M3 gap and AI judgment
+# M3 helper and question-answer pages
+
+def add_question_block(number, question, answer, query):
+    p = doc.add_paragraph(style='Heading 3')
+    p.paragraph_format.keep_with_next = True
+    p.paragraph_format.space_before = Pt(4)
+    p.paragraph_format.space_after = Pt(1)
+    r = p.add_run(f'Q{number}. {question}')
+    r.font.size = Pt(8.9)
+    p = doc.add_paragraph()
+    p.paragraph_format.space_after = Pt(1)
+    r = p.add_run('Answer: '); r.bold = True; r.font.color.rgb = RGBColor.from_string(TEAL)
+    p.add_run(answer)
+    p = doc.add_paragraph()
+    p.paragraph_format.left_indent = Inches(.18)
+    p.paragraph_format.space_after = Pt(3)
+    r = p.add_run('Query: '); r.bold = True; r.font.size = Pt(7.3)
+    r = p.add_run(query); r.font.name = 'Consolas'; r.font.size = Pt(7.0); r.font.color.rgb = RGBColor.from_string(MUTED)
+
+
 doc.add_page_break()
-add_heading(doc, '5. Remaining submission requirements', 1)
-add_callout(doc, 'M3 — 12 business questions is the only major analytical section still blocked by missing source text.', fill='FFF3D6', accent='8B5A00', size=9.4)
-doc.add_paragraph('The supplied problem statement says the analysis must answer 12 business questions with their queries in an answer table. The exact question wording was not in the brief pasted into the conversation and no questions file exists in the dataset ZIP. The report therefore does not invent those questions. Insert each official prompt and one validated SQL query / answer in `reports/12_business_questions.md` and `sql/12_business_questions_template.sql` before submission.')
-add_heading(doc, 'AI judgment and verification', 2)
-add_bullet(doc, 'AI helped scaffold the repeatable cleaning pipeline, SQL structure, statistical comparison checks, dashboard and report drafts.')
-add_bullet(doc, 'The first generic timestamp-parsing idea was wrong: treating every timestamp as UTC would shift the app records by 5 hours 30 minutes. Source-specific parsing was verified against cross-system duplicate order matches and corrected.')
-add_bullet(doc, 'Duplicate order groups were compared on normalized timestamp and business attributes before deduplication. Join coverage, city mapping, cost-sheet arithmetic, store-night allocations and customer-level experiment denominators were checked.')
-add_bullet(doc, 'The project cannot infer original order times for refund rows, SKU economics without item data, or full profitability without missing cost categories. These are disclosed rather than imputed.')
-add_heading(doc, 'Final publishing checklist', 2)
-for text in [
-    'Complete all 12 exact official questions with query-backed answers.',
-    'Review and understand every transformation and statistic before the AI walkthrough.',
-    'Create the new public GitHub repository and push the SQL, Python, tests, reports and dashboard.',
-    'Deploy `dashboard/app.py` on Streamlit Community Cloud and verify filters / drill-down in an incognito window.',
-    'Publish the final report PDF or Google Doc with public viewing enabled.',
-    'Reconcile dashboard metrics against the report and SQL outputs before locking the submission links.',
-]:
-    add_bullet(doc, text)
+add_heading(doc, '5. Twelve official business questions', 1)
+doc.add_paragraph('The exact official prompts are reproduced below. Each answer includes its core query expression; the full executable DuckDB query is in `sql/12_business_questions.sql` under the matching Q01-Q12 label. Launch-cohort refunds are attributed to their linked original delivered order.')
+add_question_block(1, 'How many delivered orders are there after cleaning (all 16 weeks)?',
+    '316,981 delivered orders after deduplication and test-order exclusion.',
+    "SELECT COUNT(DISTINCT order_id) FROM clean_orders WHERE status = 'DELIVERED';")
+add_question_block(2, 'What is the net GMV (GMV minus refunds) by city since launch? Rank the cities.',
+    '1 Bengaluru ₹32,123,771.74; 2 Mumbai ₹29,164,027.49; 3 Gurugram ₹17,017,372.66; 4 Hyderabad ₹16,815,852.52. Total net GMV ₹95,121,024.41.',
+    'SUM(delivered.gmv) + SUM(linked_refund.gmv), grouped by parent city; RANK() OVER (ORDER BY net_gmv DESC).')
+add_question_block(3, 'What share of orders since launch are night orders (%)?',
+    '29,343 Night orders / 173,726 total delivered orders = 16.89%. Night is 00:00-03:59 IST.',
+    "100.0 * COUNT(*) FILTER (WHERE hour_ist BETWEEN 0 AND 3) / COUNT(*) FROM q_launched_delivered;")
+add_question_block(4, 'What is the average order value (GMV) of night orders and of day orders since launch?',
+    'Night AOV ₹475.08 (₹13,940,154.26 / 29,343); Day AOV ₹575.30 (₹83,063,651.18 / 144,383). AOV uses delivered GMV before refunds.',
+    "SUM(gmv) / COUNT(DISTINCT order_id), grouped by CASE WHEN hour_ist BETWEEN 0 AND 3 THEN 'Night' ELSE 'Day' END.")
+add_question_block(5, 'What is the on-time % (delivered within the promised minutes) for night and for day orders since launch?',
+    'Night: 23,566 / 29,343 = 80.31%. Day: 96,136 / 144,383 = 66.58%.',
+    '100 * COUNT(*) FILTER (WHERE delivered_minutes <= promised_minutes) / COUNT(*), among delivered orders, grouped by Night/Day.')
+add_question_block(6, 'What is the contribution margin per order for night and for day orders since launch, including store-nights with no orders?',
+    'Night: net revenue after linked refunds ₹3,253,201.95 - rider ₹1,701,894 - packaging ₹205,401 - all 896 store-nights ₹2,060,800 = CM -₹714,893.05, or -₹24.36/order. Day: net revenue after linked refunds ₹19,736,432.55 - rider ₹5,026,270 - packaging ₹1,010,681 = CM ₹13,699,481.55, or ₹94.88/order.',
+    '(Delivered net revenue + linked refund net revenue - rider - packaging - 16*56*₹2,300 night-store cost) / delivered orders, separately Night/Day.')
+
+# Page 8: Questions 7-12
+doc.add_page_break()
+add_heading(doc, '5. Twelve official business questions (continued)', 1)
+add_question_block(7, 'Which city has the most negative contribution margin per night order?',
+    'Hyderabad: -₹54.67 per delivered Night order (total Night CM -₹276,700.42 / 5,061 orders).',
+    'City Night CM including parent-linked refunds and city store-night costs, divided by delivered Night orders; ORDER BY CM/order ASC LIMIT 1.')
+add_question_block(8, 'What is the night repeat rate: of customers with at least one night order since launch, what % placed 2 or more?',
+    '7,687 of 8,968 customers with at least one delivered Night order placed two or more: 85.72%.',
+    '100 * COUNT(*) FILTER (WHERE night_orders >= 2) / COUNT(*) FROM (GROUP BY customer_id over delivered Night orders).')
+add_question_block(9, 'What is the refund rate (refunded GMV as % of GMV) for night and for day orders since launch?',
+    "Night: ₹378,998.28 refunded GMV / ₹13,940,154.26 delivered GMV = 2.72% (1,357 refund rows). Day: ₹1,503,782.75 / ₹83,063,651.18 = 1.81% (4,320 refund rows). Refunds use the original order's Night/Day bucket.",
+    '100 * SUM(-linked_refund.gmv) / SUM(delivered.gmv), grouped by the original order Night/Day classification.')
+add_question_block(10, 'How many duplicate order rows did you remove?',
+    '3,702 excess duplicate rows removed after reconciling 3,702 duplicate order-ID groups (7,404 rows in those groups).',
+    'SELECT COUNT(*) - COUNT(DISTINCT order_id) FROM raw_orders;')
+add_question_block(11, 'How many raw rows have timestamps stamped in UTC?',
+    '102,224 raw rows have an explicit trailing Z UTC timestamp.',
+    "COUNT(*) FILTER (WHERE RIGHT(TRIM(CAST(created_at AS VARCHAR)), 1) = 'Z') FROM raw_orders;")
+add_question_block(12, 'Experiment: how many Night orders per assigned user did the free-delivery group and control group place since launch, and what is the % lift?',
+    'Free delivery: 15,754 / 21,098 = 0.7467 Night orders per assigned user. Control: 13,589 / 20,902 = 0.6501. Relative lift = +14.85% (+0.0966 orders/user). Zero-order users remain in both denominators.',
+    'LEFT JOIN all experiment_assignment users to delivered Night counts; AVG(COALESCE(night_orders,0)) by arm; (free_mean/control_mean - 1)*100.')
+add_callout(doc, 'M3 complete: all 12 official questions have answers and matching query definitions in sql/12_business_questions.sql.', fill=PALE, accent=TEAL, size=9.2)
+
+# PAGE 9: AI judgment and limitations
+doc.add_page_break()
+add_heading(doc, '6. AI judgment, validation and limitations', 1)
+add_heading(doc, 'Where AI helped', 2)
+add_bullet(doc, 'AI helped scaffold the reproducible Python/SQL pipeline, duplicate reconciliation, statistical analysis, dashboard, report structure and query review.')
+add_bullet(doc, 'AI helped identify two important edge cases: source-aware timestamps and linking refund event rows back to the original delivered order.')
+add_heading(doc, 'How the work was checked', 2)
+add_bullet(doc, 'Duplicate groups were compared on normalized timestamps and business attributes before deduplication. All raw timestamps parsed; all nine city aliases were mapped; referential joins and final row counts were reconciled.')
+add_bullet(doc, "All 10,005 clean refund rows were linked to a delivered parent using the -R suffix, with zero orphaned refunds. Refunds use the parent order's city, timestamp, time band and experiment group.")
+add_bullet(doc, 'The contribution-margin build was recalculated from the supplied cost sheet and rider-hour table. All 896 enabled store-nights were costed, including a zero-order check.')
+add_bullet(doc, 'Experiment outcomes use the customer as randomization unit; all 42,000 assigned users, including zero-order users, remain in the denominator. Confidence intervals, significance tests and baseline-adjusted HC3 sensitivity were checked.')
+add_heading(doc, 'Where the first AI-assisted approach was wrong', 2)
+add_bullet(doc, 'A generic first-pass timestamp parser treated every timestamp as UTC. That would shift naive app timestamps by 5 hours 30 minutes. The code was corrected to interpret app timestamps as IST and convert legacy_pos UTC timestamps to IST.')
+add_bullet(doc, "A first-pass accounting approach bucketed refunds using refund-event time. The problem statement says refunds link to order_id, so the analysis was corrected to attribute each negative refund to its original delivered order. This changed Night Owl CM from -₹694,984 to -₹714,893 and the experiment's margin effects; all outputs were regenerated.")
+add_heading(doc, 'Known limitations', 2)
+add_bullet(doc, 'The source ZIP has no separate items or promotions dimension, so SKU-level margin and detailed promotion mechanics cannot be measured.')
+add_bullet(doc, 'Acquisition cost, inventory shrinkage, support costs and lifetime value were not supplied. Reported CM is not fully loaded company profit.')
+add_bullet(doc, 'Break-even estimates assume current variable contribution per order remains stable as delivery density changes. The four-week forecast is an exploratory baseline based on 56 daily observations, with no weather, holiday or stockout inputs.')
 
 # Set core properties to generic author / project label.
-doc.core_properties.title = 'Zippto Night Owl - Preliminary Analysis Report'
+doc.core_properties.title = 'Zippto Night Owl - Final Analysis Report'
 doc.core_properties.subject = 'India AI Open Round 2 - Data Analyst Gen AI'
 doc.core_properties.author = 'Zippto Night Owl Analysis'
 doc.core_properties.keywords = 'unit economics, experiment analysis, data quality, night delivery'
