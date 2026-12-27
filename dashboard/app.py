@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -33,7 +34,6 @@ st.markdown(
 
 
 def format_inr_compact(value: float) -> str:
-    """Format rupee totals so they remain legible in KPI cards."""
     sign = "-₹" if value < 0 else "₹"
     amount = abs(float(value))
     if amount >= 10_000_000:
@@ -47,11 +47,6 @@ def format_inr_compact(value: float) -> str:
 
 @st.cache_resource(show_spinner="Loading compact, cleaned order data…")
 def load_data() -> pd.DataFrame:
-    """Load only dashboard columns and the 8-week launch window.
-
-    The returned DataFrame is shared read-only across Streamlit sessions.
-    Do not modify it in-place below; all filtered operations create small slices.
-    """
     if not DATA_PATH.exists():
         raise FileNotFoundError(
             f"Missing {DATA_PATH}. The repository must include the processed file."
@@ -87,9 +82,6 @@ def load_data() -> pd.DataFrame:
         parse_dates=["local_dt", "analysis_local_dt", "analysis_date_ist"],
         low_memory=False,
     )
-
-    # This compact extract is already restricted to the eight-week launch cohort.
-    # The full 16-week cleaned source remains available in clean_orders.csv.gz.
     return df
 
 
@@ -98,7 +90,7 @@ st.caption("8-week Night Owl launch window · 16-week source history retained fo
 
 try:
     data = load_data()
-except Exception as exc:  # noqa: BLE001
+except Exception as exc:
     st.error(f"Could not load the dashboard data: {exc}")
     st.stop()
 
@@ -120,7 +112,6 @@ night_only = st.sidebar.checkbox(
     "Night Owl service only (00:00–04:00 at enabled stores)", value=True
 )
 
-# Build one row mask, then materialize only one filtered DataFrame.
 mask = (
     data["analysis_city_final"].astype(str).isin(selected_cities)
     & data["analysis_hour_band"].astype(str).isin(selected_hours)
@@ -140,7 +131,6 @@ if filtered.empty:
     st.warning("No records match these filters. Widen the selection to see results.")
     st.stop()
 
-# Use boolean masks rather than keeping multiple full-width DataFrame copies.
 delivered_mask = filtered["status"].astype(str).eq("DELIVERED")
 delivered = filtered.loc[delivered_mask, ["order_id", "analysis_customer_id", "gmv", "delivered_minutes", "promised_minutes", "analysis_week_index_from_launch", "analysis_city_final", "analysis_hour_band"]]
 orders_n = int(delivered["order_id"].nunique())
@@ -214,21 +204,23 @@ with right:
     city_cm = filtered.groupby("analysis_city_final", observed=True)["contribution_margin"].sum().rename("contribution_margin_inr")
     city_orders = delivered.groupby("analysis_city_final", observed=True)["order_id"].nunique().rename("delivered_orders")
     city_summary = city_cm.to_frame().join(city_orders, how="left").fillna({"delivered_orders": 0}).reset_index()
-    city_summary["city_final"] = city_summary["analysis_city_final"].astype(str)
+    city_summary = city_summary.rename(columns={"analysis_city_final": "City"})
+    city_summary["City"] = city_summary["City"].astype(str)
     city_summary["cm_per_order"] = city_summary["contribution_margin_inr"] / city_summary["delivered_orders"].replace(0, pd.NA)
     city_summary["cm_sign"] = ["Negative CM" if x < 0 else "Positive CM" for x in city_summary["contribution_margin_inr"]]
     fig_city = px.bar(
-        city_summary, x="city_final", y="contribution_margin_inr", color="cm_sign",
+        city_summary, x="City", y="contribution_margin_inr", color="cm_sign",
         color_discrete_map={"Negative CM": "#D9534F", "Positive CM": "#2E8B57"},
-        labels={"city_final": "City", "contribution_margin_inr": "Contribution margin (₹)", "cm_sign": "Margin status"},
+        labels={"City": "City", "contribution_margin_inr": "Contribution margin (₹)", "cm_sign": "Margin status"},
     )
     fig_city.update_layout(height=330, margin=dict(l=10, r=10, t=20, b=10), legend_title_text="")
     st.plotly_chart(fig_city, use_container_width=True)
     st.dataframe(
         city_summary.rename(columns={
-            "city_final": "City", "contribution_margin_inr": "CM (₹)",
+            "contribution_margin_inr": "CM (₹)",
             "delivered_orders": "Delivered orders", "cm_per_order": "CM / order (₹)",
-        }).round(2),
+            "cm_sign": "Margin status",
+        })[["City", "CM (₹)", "Delivered orders", "CM / order (₹)", "Margin status"]].round(2),
         hide_index=True, use_container_width=True,
     )
 
